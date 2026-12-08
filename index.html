@@ -883,23 +883,365 @@ html, body { background-color: #fdfaf5 !important; }
     <div class="hsm-tablewrap" id="compare-table" data-source="counties units" data-draw="compare-table"></div>
   </section>
 
-  <details id="notes">
-    <summary>How these numbers are built</summary>
-    <ul>
-      <li><b>Children served</b> (opening section) = PIR 2026 cumulative enrollment of children, every child enrolled at any time during the program year, summed over all programs; pregnant women are counted separately (Early Head Start). <b>Open sites</b> are distinct service locations listed Open in the Dec 2, 2026 locator, grouped by the program types listed there; a site offering both Migrant or AIAN and other programs is shown under Migrant or AIAN. This count differs slightly from the county site lists, which match sites over time.</li>
-      <li><b>Enrollment rate</b> = (children served during the year − children who left and did not re-enroll) ÷ (ACF + non-ACF funded slots − slots for pregnant women), from each program's Program Information Report (PIR). It approximates how full the child slots were at year end. The federal full-enrollment standard is 97%. Each program's count of children at year end is capped at its funded child slots before programs are added up, so no program, county, state, or district shows more than 100%. About 16% of programs, most of them Early Head Start, report more children at year end than funded child slots, for example when babies are born to enrolled pregnant women (whose slots are not child slots), when programs serve extra children with other funding, or when slots were cut during the year.</li>
-      <li>PIR reports by program, not by site. Each program is split across its own sites in the federal Head Start locator (by site slots from 2024, equally before), and the pieces are summed by county. A county's rate covers every program serving it. National figures sum the counties.</li>
-      <li><b>Sites</b> are service locations in the locator (Jan 2017 and Dec 2, 2026 files) not listed Closed. <b>New sites</b> since Sep 2024 are sites first listed in Feb 2026 or later, not counting moves or replacements at the same address. <b>Closures</b> count sites that left the locator with no successor nearby, or that have been listed Closed for 8+ months; moves, operator changes, and migrant off-season closures are not counted. The site list in each county uses the Dec 2, 2026 locator; street addresses are left out and family child care homes are not named.</li>
-      <li><b>Positions vacant 3+ months</b> = vacancies open 3+ months ÷ (staff + those vacancies). Before 2021 PIR counted teacher vacancies only. <b>Teacher turnover</b> = classroom teachers who left ÷ classroom teachers; not asked in 2021.</li>
-      <li><b>Pay</b>: Head Start and Early Head Start teacher pay are state averages from the PIR state summaries (published by state only), so within a state the pay gap varies with local kindergarten and child care pay (BLS OEWS, metro or nonmetro area).</li>
-      <li><b>Access by age</b>: Early Head Start slots (EHS, Migrant EHS, AIAN EHS) per 100 children under 3 in poverty, and preschool slots per 100 children aged 3–4 in poverty, with poverty by age estimated from the under-6 rate (ACS 5-year).</li>
-      <li><b>Who programs serve</b>: PIR 2026 counts of children by race and ethnicity (bridged categories), home language, dual language learners, disabilities (IEP or IFSP), homelessness, and foster care; eligibility categories are shares of all enrollees.</li>
-      <li><b>Rural vs urban</b> uses USDA ERS 2020 Rural-Urban Commuting Area codes for census tracts, grouped as metropolitan (codes 1–3), micropolitan or large town (4–6), small town (7–9), and rural (10). A county takes the group where most of its 2020 residents live. Other community groups use ACS 2020–2024 characteristics of all county residents.</li>
-      <li><b>States and congressional districts</b> (explore map): PIR measures are rebuilt the same way as for counties, by placing each program's counts at its own sites and summing by state or district. Districts are those in effect for the 2026 elections (120th Congress, Census TIGER/Line 2026; Missouri keeps its 2022 map), and sites are placed in them by their coordinates. Local pay is the slot-weighted average of the counties a state's or district's slots sit in. Census community measures (ACS 2020-24 poverty and race; USDA RUCA 2020 rurality) are built from census tracts; the 5,035 tracts split by a district line are divided by their share of census blocks on each side (Census 120th Congress block equivalency file). Connecticut districts use the 2021 ACS, the last on its old county tracts. For the 2016-2024 change in children under 5 in districts, the 2016 estimates (published for 2010 tracts) are first split onto 2020 tracts by area overlap (Census TIGER tract shapes), then divided among districts the same way.</li>
-      <li>Puerto Rico and the US Virgin Islands are drawn as an inset, not to scale. Guam, American Samoa, and the Northern Mariana Islands (about 1,700 slots) are not on the map. Connecticut uses its old county lines.</li>
-      <li>Sources: Office of Head Start PIR 2016–2026 and Head Start locator snapshots 2017–2026; Census ACS 5-year; USDA ERS RUCA 2020; BLS OEWS; HUD; state licensing records; Head Start Act secs. 641A(h) and 642(g); 45 CFR 1302.15; ACF-PI-HS-18-04.</li>
-    </ul>
-  </details>
+
+<details id="notes">
+  <summary>Methodology</summary>
+
+  <h2>Overview</h2>
+
+  <p>This project brings together ten years of Head Start program, site, workforce, funding, and community data to create a historical picture of Head Start access across the United States.</p>
+
+  <p>The goal was to fill a gap in publicly available data on where Head Start programs operate, how access has changed over time, and the workforce and community conditions surrounding those programs. The resulting dataset allows researchers, advocates, policymakers, and the public to explore trends at the county, state, and congressional district levels.</p>
+
+  <p>The dataset combines historical records of Head Start service locations with annual program data, local labor market information, community characteristics, and federal funding records. Because these sources were collected by different agencies, at different geographic levels, and using different reporting systems, substantial data processing was necessary to connect them.</p>
+
+  <p>This methodology section describes the original sources, how records were linked, how measures were constructed, and the assumptions and limitations that should be considered when interpreting the results.</p>
+
+  <h2>1. Data sources</h2>
+
+  <p>The analysis draws on federal administrative records, Census data, labor market statistics, and state licensing records.</p>
+
+  <div class="table-wrapper">
+    <table>
+      <thead>
+        <tr>
+          <th>Source</th>
+          <th>Information used</th>
+          <th>Years</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>Office of Head Start (OHS), Head Start service locations</td>
+          <td>Site names, addresses, coordinates, grant numbers, funded enrollment, and operating status</td>
+          <td>Historical files recovered from 2017–2026</td>
+        </tr>
+        <tr>
+          <td>Office of Head Start, Program Information Reports (PIR)</td>
+          <td>Annual program-level information on children and families served, enrollment, staffing, vacancies, and compensation</td>
+          <td>2016–2026 (excluding 2020)</td>
+        </tr>
+        <tr>
+          <td>Bureau of Labor Statistics (BLS), Occupational Employment and Wage Statistics (OEWS)</td>
+          <td>Local kindergarten teacher wages and other occupational wage benchmarks</td>
+          <td>May 2014–2025</td>
+        </tr>
+        <tr>
+          <td>U.S. Census Bureau, American Community Survey (ACS), 5-year estimates</td>
+          <td>Population of young children, child poverty, and racial and ethnic composition</td>
+          <td>2012–2016 through 2020–2024</td>
+        </tr>
+        <tr>
+          <td>USDA Economic Research Service, Rural-Urban Commuting Area (RUCA) codes</td>
+          <td>Census tract-level rural and urban classification</td>
+          <td>2020</td>
+        </tr>
+        <tr>
+          <td>U.S. Department of the Treasury, USAspending.gov</td>
+          <td>Federal grant and subgrant awards associated with Head Start (Assistance Listing 93.600)</td>
+          <td>FY2015–FY2027</td>
+        </tr>
+        <tr>
+          <td>U.S. Department of Housing and Urban Development (HUD), Fair Market Rents</td>
+          <td>Local housing cost benchmarks</td>
+          <td>FY2016–FY2027</td>
+        </tr>
+        <tr>
+          <td>State child care licensing agencies</td>
+          <td>Active child care licenses and registrations used to check site operating status</td>
+          <td>December 2026</td>
+        </tr>
+        <tr>
+          <td>U.S. Census Bureau, TIGER/Line</td>
+          <td>Census tract, county, and congressional district geographic boundaries</td>
+          <td>2010, 2020, and 2026</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h3>Sources and access</h3>
+  <ul>
+    <li><a href="https://eclkc.ohs.acf.hhs.gov/data-ongoing-monitoring/article/program-information-report-pir">Office of Head Start: Program Information Reports</a></li>
+    <li><a href="https://headstart.gov/center-locator">Head Start locator</a></li>
+    <li><a href="https://www.bls.gov/oes/tables.htm">BLS: Occupational Employment and Wage Statistics</a></li>
+    <li><a href="https://www.census.gov/programs-surveys/acs/data/data-via-api.html">Census Bureau: American Community Survey data and API</a></li>
+    <li><a href="https://www.ers.usda.gov/data-products/rural-urban-commuting-area-codes">USDA: Rural-Urban Commuting Area Codes</a></li>
+    <li><a href="https://www.usaspending.gov/">USAspending.gov</a></li>
+    <li><a href="https://www.huduser.gov/portal/datasets/fmr.html">HUD: Fair Market Rents</a></li>
+    <li><a href="https://www.census.gov/geographies/mapping-files/time-series/geo/tiger-line-file.html">Census Bureau: TIGER/Line Shapefiles</a></li>
+  </ul>
+
+  <h2>2. Reconstructing a historical record of Head Start sites</h2>
+
+  <h3>Recovering historical site locations</h3>
+
+  <p>The foundation of this dataset is the Office of Head Start's list of Head Start service locations. OHS publishes a current list of locations, but does not maintain a publicly available archive of historical site records.</p>
+
+  <p>To reconstruct the history of Head Start locations, I used the Internet Archive's Wayback Machine to recover older versions of the location file. I downloaded 32 archived copies spanning 2017–2026. However, after comparing the actual contents of the files, I found that these downloads represented only six unique versions. Many archived copies were duplicates.</p>
+
+  <p>The Wayback Machine does not necessarily serve a file captured on the exact date requested and often serves the nearest available capture. I therefore identified unique versions by comparing the downloaded file contents rather than relying on archive timestamps or file fingerprints.</p>
+
+  <p>An internal timestamp in one file indicated that the publicly available location list had not been regenerated between October 2019 and at least November 2022. This leaves a substantial gap in the historical record, particularly during the COVID-19 pandemic.</p>
+
+  <p>Two incomplete or truncated archive files were excluded from the analysis.</p>
+
+  <p><strong>Important limitation:</strong> The historical location record is incomplete. Changes between surviving versions can be identified, but the precise timing of those changes is unknown when they occurred during gaps in the archive.</p>
+
+  <h3>Matching sites across historical records</h3>
+
+  <p>The six unique location files used three different formats. I standardized them into a common structure and developed a matching process to identify the same physical site across versions.</p>
+
+  <p>Because grant numbers can change when awards are renewed or re-competed, they were not used as the primary identifier for individual sites.</p>
+
+  <p>Instead, sites were matched using the following rules:</p>
+  <ul>
+    <li><strong>Address matching:</strong> Cleaned street addresses and ZIP codes were used to identify exact matches.</li>
+    <li><strong>Proximity matching:</strong> Sites with similar names and nearby coordinates were matched when addresses changed. This included sites within 50 meters, or within 2 kilometers when names were at least 90% similar.</li>
+    <li><strong>Site number checks:</strong> Records with different site numbers (for example, Site 3 versus Site 4) were prevented from matching, even when other identifying information was similar.</li>
+  </ul>
+
+  <p>I also reviewed samples of the resulting matches and refined the process to address several geographic inconsistencies. For example, some coordinates shared by three or more addresses represented town-center geocodes rather than precise site locations, a pattern particularly common in Puerto Rico.</p>
+
+  <p>The resulting historical dataset contains 25,042 unique sites. Each site is assigned a status in every available historical version: open, closed, not reported, or absent from the published list.</p>
+
+  <p>Historical files did not consistently include the same information. In particular, funded enrollment was only available in versions published after 2024, limiting the ability to reconstruct historical site-level capacity.</p>
+
+  <h3>Defining site closures</h3>
+
+  <p>A site disappearing from the published list does not necessarily mean it has closed. Some locations temporarily move to a "not reported" status and subsequently reappear, suggesting a lapse in reporting rather than an actual closure.</p>
+
+  <p>To distinguish likely closures from reporting gaps, I applied the following rules:</p>
+
+  <p>A site is classified as <strong>closed</strong> if:</p>
+  <ul>
+    <li>It is listed as closed for at least eight months; or</li>
+    <li>It disappears from the published records and does not reappear in subsequent available versions.</li>
+  </ul>
+
+  <p>A site is not classified as closed if:</p>
+  <ul>
+    <li>Another record appears within 150 meters, suggesting a renamed site or new operator at the same location; or</li>
+    <li>The same organization lists a similar site within 3 kilometers, suggesting a relocation.</li>
+  </ul>
+
+  <p>Using these criteria, the dataset identifies 9,426 sites as closed between 2017 and 2026.</p>
+
+  <p>These are analytical classifications based on historical administrative records, not independently verified closure dates. Because the location archive has gaps, the actual date of a closure may fall anywhere between two surviving versions.</p>
+
+  <h3>Checking site status against state licensing records</h3>
+
+  <p>To evaluate the closure rules, I compared Head Start locations with a sample of state child care licensing records in California, New York, Pennsylvania, and Texas.</p>
+
+  <p>I reviewed disagreements by looking up individual programs to determine whether they appeared to be operating and accepting families.</p>
+
+  <p>In California, New York, and Pennsylvania, approximately 80–89% of sites classified as open had an active license or registration.</p>
+
+  <p>Licensing records are an imperfect validation source. Some Head Start locations are legally exempt from state child care licensing requirements, particularly those operating within public school districts. California was the only state in this comparison with dated records of closed licenses, making it possible to use licensing data to independently check historical closures.</p>
+
+  <h2>3. Linking Head Start program data over time</h2>
+
+  <h3>Connecting programs across annual reports</h3>
+
+  <p>The Office of Head Start's Program Information Reports (PIR) provide annual information on Head Start and Early Head Start programs, including enrollment, children and families served, staffing, and compensation.</p>
+
+  <p>Unlike the site location files, PIR data are reported at the program or grantee level rather than the individual site level.</p>
+
+  <p>A major challenge was identifying the same organization across reporting years. Grant numbers are not stable identifiers: no grant number was shared between the 2018 and 2024 PIR files, and some organizations changed names over time.</p>
+
+  <p>I developed a matching process that assigned stable organization identifiers within each state, linking 6,204 grant numbers to 1,805 grantees. Matches were based on identical organization names, legal entity information in USAspending.gov, documented name changes, and highly similar names.</p>
+
+  <p>I reviewed the resulting match log and added safeguards against incorrectly combining separate organizations. For example, an initial matching process incorrectly merged four Texas regional education centers and another combined the City of Chicago with its delegate agencies. These errors were corrected by adding rules to prevent matches between distinct organizations.</p>
+
+  <h3>Harmonizing PIR variables across years</h3>
+
+  <p>PIR reporting questions and variable numbers change over time. To make year-to-year comparisons possible, I mapped variables using their question wording rather than relying on question numbers.</p>
+
+  <p>I also reviewed changes in question wording, definitions, and availability to identify which measures could be compared consistently across reporting years.</p>
+
+  <p>Where definitions changed, those differences are noted in the relevant measures and should be considered when interpreting trends. For example, some staffing measures counted only teachers before 2021 and expanded to include all education staff in later years.</p>
+
+  <h2>4. Assigning program data to sites and geographies</h2>
+
+  <h3>Estimating site-level program characteristics</h3>
+
+  <p>PIR data are reported at the program level, while the website allows users to explore individual sites and geographic areas.</p>
+
+  <p>To connect these sources, I distributed each program's reported counts across its service locations in proportion to the funded slots assigned to each site.</p>
+
+  <p>For example, a program operating three sites with different numbers of funded slots has its program-level enrollment and staffing figures distributed across those sites according to their respective shares of funded capacity.</p>
+
+  <p>This approach allows program-level information to be represented geographically, but it does not produce independently reported site-level enrollment or staffing figures. Actual conditions may vary among sites within the same program.</p>
+
+  <h3>Assigning sites to geographic areas</h3>
+
+  <p>Each site was assigned to its corresponding Census tract and county using the appropriate geographic boundary files.</p>
+
+  <p>Because geographic boundaries change over time, I used multiple geographic vintages (2010, 2020, and 2022 where relevant, including Connecticut's transition to planning regions) to preserve the relationship between historical locations and their corresponding geographies.</p>
+
+  <p>Community characteristics from the ACS and rural-urban classifications from USDA were then linked to each site's Census tract.</p>
+
+  <h3>Congressional district estimates</h3>
+
+  <p>To produce congressional district estimates, I used Census block-to-congressional-district relationships to allocate tract-level population counts across districts based on the share of blocks in each district.</p>
+
+  <p>For comparisons of the population of children under age five between 2016 and 2024, an additional geographic adjustment was necessary because the 2016 estimates were based on 2010 Census tracts.</p>
+
+  <p>I first redistributed the 2016 tract estimates onto 2020 Census tracts using geographic area overlap. The resulting estimates preserve the original national total of 20.05 million children under five in 2016, and state totals aggregated from congressional districts match the corresponding tract totals.</p>
+
+  <h2>5. Adding community, workforce, and funding context</h2>
+
+  <p>After establishing the geographic relationships between sites, programs, and grants, I incorporated additional information from federal data sources.</p>
+
+  <ul>
+    <li><strong>Community demographics and poverty:</strong> American Community Survey five-year estimates were linked by Census tract to provide information on the population of young children, child poverty, and racial and ethnic composition.</li>
+    <li><strong>Rural and urban communities:</strong> USDA's 2020 Rural-Urban Commuting Area (RUCA) codes were used to classify the rural or urban character of each site's surrounding community.</li>
+    <li><strong>Local labor markets:</strong> Bureau of Labor Statistics Occupational Employment and Wage Statistics were used to identify local kindergarten teacher wages at the metropolitan or nonmetropolitan level. These provide a benchmark for comparing Head Start compensation with nearby public school labor markets.</li>
+    <li><strong>Federal funding:</strong> PIR grant numbers were matched to federal award records in USAspending.gov using Assistance Listing 93.600. Funding amounts were converted to 2025 dollars using the Consumer Price Index for All Urban Consumers (CPI-U), allowing comparisons across years.</li>
+    <li><strong>Housing costs:</strong> HUD Fair Market Rents were linked to sites as an indicator of local housing costs.</li>
+  </ul>
+
+  <p>Each additional data layer was linked by geography and year, rather than by program name alone.</p>
+
+  <p><strong>Important limitation:</strong> Head Start compensation data are only available as state-level averages by program type, whereas kindergarten teacher wages are available at the local labor market level. The resulting comparison provides an indication of relative pay but cannot capture variation in Head Start compensation across individual communities or programs.</p>
+
+  <h2>6. Defining the measures</h2>
+
+  <p>The PIR provides annual program-level reporting rather than monthly enrollment or site-specific compensation data. Measures are therefore constructed from the information programs report annually.</p>
+
+  <p>Several measures required additional assumptions to support consistent comparisons.</p>
+
+  <h3>Enrollment</h3>
+
+  <p><strong>Enrollment rate</strong></p>
+
+  <div class="formula" style="text-align: center; margin: 1.5em 0;">
+    <span style="display: inline-block; vertical-align: middle; text-align: center;">
+      <span style="display: block; padding: 0 0.5em 0.4em; border-bottom: 1px solid currentColor;">
+        Children served during the year − Children who left and did not return
+      </span>
+      <span style="display: block; padding: 0.4em 0.5em 0;">
+        Funded child slots
+      </span>
+    </span>
+  </div>
+
+  <p>Enrollment rates are capped at 100%.</p>
+
+  <p>Approximately 16% of programs reported serving more children over the course of the year than their funded number of child slots. This was particularly common among Early Head Start programs, where infants born to pregnant women enrolled during pregnancy may be counted among children served without having been anticipated in the original child-slot count.</p>
+
+  <p>Capping the measure at 100% prevents these situations from producing enrollment rates above full capacity.</p>
+
+  <p><strong>Share of funded slots in underenrolled programs</strong></p>
+
+  <p>The share of all funded slots assigned to programs with enrollment rates below 97%.</p>
+
+  <p>The 97% threshold reflects the federal enrollment standard. Programs that remain below this standard may be subject to reductions in funded enrollment.</p>
+
+  <h3>Workforce</h3>
+
+  <p><strong>Teacher pay gap</strong></p>
+
+  <p>Average Head Start teacher pay, reported at the state level by program type, divided by local kindergarten teacher pay from BLS.</p>
+
+  <p>The measure is presented as the number of cents Head Start teachers earn for every $1 earned by kindergarten teachers.</p>
+
+  <p>This comparison provides context for the competition between Head Start, public schools, and state pre-K programs for qualified early childhood educators.</p>
+
+  <p><strong>Staffing strain</strong></p>
+
+  <p>Includes:</p>
+  <ul>
+    <li>Positions vacant for at least three months, divided by total staff plus those vacancies.</li>
+    <li>Teacher turnover.</li>
+    <li>Staff departures attributed to higher-paying employment opportunities.</li>
+  </ul>
+
+  <p>These measures provide indicators of workforce instability and challenges maintaining fully staffed classrooms.</p>
+
+  <p>Definitions of vacancies and departures changed over time. Before 2021, some measures included only teachers; later reporting expanded to include all education staff.</p>
+
+  <h3>Funding</h3>
+
+  <p><strong>Federal funding per slot</strong></p>
+
+  <p>Base federal obligations divided by funded child slots, expressed in 2025 dollars using CPI-U inflation adjustments.</p>
+
+  <p>This measure helps distinguish changes in funding from changes in the number of children programs are funded to serve.</p>
+
+  <h3>Access</h3>
+
+  <p><strong>Funded slots per 100 children in poverty</strong></p>
+
+  <p>The number of funded slots relative to the population of children in poverty, calculated separately for:</p>
+  <ul>
+    <li>Infants and toddlers (under age three).</li>
+    <li>Children ages three and four.</li>
+  </ul>
+
+  <p>This measure provides a way to compare the reach of Head Start and Early Head Start relative to the population of young children experiencing poverty.</p>
+
+  <p>It is an indicator of potential program reach, not a direct measure of eligibility or participation. Children above the poverty threshold may also qualify for Head Start under other eligibility criteria.</p>
+
+  <h2>7. Data quality and validation</h2>
+
+  <p>Head Start administrative data are largely self-reported by programs, with information entered through annual reporting systems. As a result, some records contain inconsistencies, missing information, or changes in definitions over time.</p>
+
+  <p>I used several approaches to identify and address potential errors.</p>
+
+  <p><strong>Record-matching audits</strong></p>
+
+  <p>All non-exact site matches and grantee links were recorded in audit logs, including the reason for each match. I reviewed samples of these records and used the findings to refine the matching rules and prevent incorrect organization mergers.</p>
+
+  <p><strong>State licensing comparisons</strong></p>
+
+  <p>Site operating status was compared with state licensing records in California, New York, Pennsylvania, and Texas. These comparisons provided an additional check on site classifications, while recognizing that licensing records do not cover all Head Start locations.</p>
+
+  <p><strong>Federal funding cross-checks</strong></p>
+
+  <p>PIR grant numbers were matched against USAspending.gov award records. These matches were successful in approximately 99.9–100% of cases.</p>
+
+  <p><strong>Enrollment reduction comparisons</strong></p>
+
+  <p>Estimated changes in funded enrollment were compared with publicly available information on approved changes in scope published by the Department of Health and Human Services' Office of the Assistant Secretary for Planning and Evaluation (ASPE). The resulting estimates were within the range of the published approvals.</p>
+
+  <p><strong>Known data issues</strong></p>
+
+  <p>The analysis addresses or flags several known issues:</p>
+  <ul>
+    <li>Two incomplete Wayback Machine files were excluded.</li>
+    <li>Coordinates identified as city-center rather than precise site locations were flagged for 218 sites.</li>
+    <li>Changes in PIR question wording and definitions were reviewed and documented.</li>
+    <li>Staffing measures that changed scope over time are identified as a comparability limitation.</li>
+    <li>Missing historical site records and inconsistent reporting periods remain limitations of the underlying source data.</li>
+  </ul>
+
+  <h2>8. What these data can and cannot tell us</h2>
+
+  <p>This dataset brings together information that was previously scattered across federal and state agencies, creating a new way to examine Head Start access and program conditions over time.</p>
+
+  <p>To my knowledge, it is the first assembled historical record of Head Start site closures at the individual-location level. It also allows users to examine enrollment, staffing, compensation, funding, and community characteristics in the context of local Head Start access.</p>
+
+  <p>The data indicate that the pace of site closures roughly doubled after September 2024, increasing from approximately 4–5% of sites annually before that period to approximately 8–10% since. These trends can now be explored across counties, states, and congressional districts.</p>
+
+  <p>However, several limitations are important to keep in mind:</p>
+
+  <p><strong>Program-level data are not site-level observations.</strong> Although the website maps individual locations, enrollment, staffing, and compensation are reported at the program level. These figures are allocated across sites based on funded slots and should be interpreted as estimates, not independently reported site characteristics.</p>
+
+  <p><strong>Historical site records are incomplete.</strong> The Wayback Machine archive does not contain a continuous record of historical location files. In particular, there are substantial gaps between surviving versions. Site openings and closures may have occurred at any point within these periods.</p>
+
+  <p><strong>Closure classifications are estimates.</strong> A site classified as closed meets the criteria established for this analysis, but its closure has not necessarily been independently confirmed. The data cannot establish the precise date of every closure or explain why a particular location stopped operating.</p>
+
+  <p><strong>Compensation comparisons have geographic limitations.</strong> Head Start teacher pay is available only as state-level averages by program type, while kindergarten teacher wages are available at the local level. These comparisons do not capture the full variation in wages across individual programs and communities.</p>
+
+  <p><strong>Monthly enrollment and approved changes in funded capacity are not publicly available.</strong> The analysis relies on annual PIR reporting and historical changes in funded slots. It cannot directly identify the timing of enrollment fluctuations or independently verify all changes in approved funded capacity.</p>
+
+  <p><strong>Community context does not describe individual families.</strong> Demographic, poverty, and housing indicators describe the communities surrounding Head Start locations. They do not provide information about the specific families served by individual sites.</p>
+
+  <p>These data are intended to support a better understanding of where Head Start operates, how access has changed, and the broader conditions facing programs and the communities they serve. They are not intended to replace official program records or explain the circumstances behind individual program decisions.</p>
+
+</details>
+
 </div>
 <script src="js/core.js"></script>
 <script src="js/today.js"></script>
