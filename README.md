@@ -1,30 +1,3 @@
-# Stretched Thin: A Decade of Head Start
-
-Head Start access, enrollment and staffing, 2016–2026, by county, state and congressional district.
-A static website: open `index.html` through any web server, or publish it with GitHub Pages.
-
-## Publish on GitHub Pages
-
-1. On github.com, create a new **public** repository (for example `head-start-dashboard`).
-2. On the repository page, choose **Add file → Upload files**. Drag in **everything in this folder**: `index.html`,
-   `theme.css`, `.nojekyll`, `README.md`, and the `js`, `data` and `tools` folders. Then click **Commit changes**.
-   Your file browser may hide `.nojekyll` because its name starts with a dot. The site works without it.
-3. Go to **Settings → Pages**. Under "Build and deployment", set **Source** to *Deploy from a branch*, choose
-   the **main** branch and the **/ (root)** folder, and click **Save**.
-4. After a minute or two, the page shows your link: `https://YOUR-USERNAME.github.io/head-start-dashboard/`.
-
-The largest data file is about 4 MB, well under GitHub's 25 MB limit for uploads in the browser.
-
-## Look at it on your own computer
-
-A browser won't load the data files from a page opened by double-clicking. Start a small local server in this folder instead:
-
-```
-python -m http.server 8000
-```
-
-Then open http://localhost:8000.
-
 ## Folders
 
 | Path | Holds |
