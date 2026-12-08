@@ -1,0 +1,912 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Stretched Thin: A Decade of Head Start</title>
+<meta name="description" content="Head Start access, enrollment and staffing, 2016-2026, by county, state and congressional district.">
+<link rel="stylesheet" href="theme.css">
+<script src="js/d3.min.js"></script>
+<script src="js/dash-lite.js"></script>
+</head>
+<body>
+<style>
+/* free stand-ins for Bembo Book and ITC Franklin Gothic (imports must open the stylesheet) */
+@import url("https://cdn.jsdelivr.net/npm/@fontsource/eb-garamond@5/400.css");
+@import url("https://cdn.jsdelivr.net/npm/@fontsource/eb-garamond@5/400-italic.css");
+@import url("https://cdn.jsdelivr.net/npm/@fontsource/eb-garamond@5/600.css");
+@import url("https://cdn.jsdelivr.net/npm/@fontsource/libre-franklin@5/400.css");
+@import url("https://cdn.jsdelivr.net/npm/@fontsource/libre-franklin@5/500.css");
+@import url("https://cdn.jsdelivr.net/npm/@fontsource/libre-franklin@5/600.css");
+@import url("https://cdn.jsdelivr.net/npm/@fontsource/libre-franklin@5/700.css");
+.hsm { display: grid; gap: var(--cds-gap-xl); font-family: var(--font-anthropic-sans); color: var(--color-fg); }
+.hsm-title { font-family: var(--font-anthropic-serif); font-weight: 400; font-size: var(--cds-font-size-title); margin: 0 0 var(--cds-gap-sm); }
+.hsm-subtitle { font-family: var(--font-anthropic-serif); font-size: var(--cds-font-size-heading); color: var(--color-fg-muted); margin: calc(-1 * var(--cds-gap-xs)) 0 var(--cds-gap-md); }
+.hsm-lede { font-size: var(--cds-font-size-heading); line-height: 1.45; margin: 0; max-width: 62ch; }
+.hsm-sub, .hsm-chapter p { margin: var(--cds-gap-sm) 0 0; max-width: 68ch; line-height: 1.5; }
+.hsm-sub { color: var(--color-fg-muted); }
+.hsm-chapter { display: grid; gap: var(--cds-gap-sm); border-top: 1px solid var(--color-border-line); padding-top: var(--cds-gap-lg); }
+.hsm-chapter h2, .hsm-h2 { font-family: var(--font-anthropic-serif); font-weight: 400; font-size: var(--cds-font-size-heading); margin: 0; }
+.hsm-kicker { color: var(--color-fg-muted); font-size: var(--cds-font-size-caption); text-transform: uppercase; letter-spacing: .06em; margin: 0; }
+.hsm-chart { min-height: 220px; position: relative; max-width: 760px; }
+.hsm-chart svg { width: 100%; display: block; }
+.hsm b { font-variant-numeric: tabular-nums; }
+.hsm .axis text, .hsm .barlabel, .hsm .barval, .hsm .reflabel { fill: var(--cds-text-secondary); font-size: 11px; }
+.hsm .axis path, .hsm .axis line { stroke: var(--cds-chart-axis); }
+.hsm .grid line { stroke: var(--cds-chart-grid); }
+.hsm-legendrow { display: flex; flex-wrap: wrap; gap: var(--cds-gap-md); font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); margin-top: var(--cds-gap-xs); }
+.hsm-legendrow i { display: inline-block; width: 12px; height: 10px; border-radius: 2px; vertical-align: middle; margin-right: 5px; }
+.hsm-note { color: var(--color-fg-muted); font-size: var(--cds-font-size-caption); margin: 0; max-width: 75ch; line-height: 1.45; }
+.hsm-callout { background: var(--color-panel); border: 1px solid var(--color-border-line); border-radius: var(--cds-radius); padding: var(--cds-pad-md) var(--cds-pad-lg); max-width: 70ch; }
+.hsm-intro { margin: var(--cds-gap-md) 0 0; max-width: 68ch; line-height: 1.55; }
+.hsm-introsrc { margin-top: var(--cds-gap-md); }
+/* timeline: a dropdown with color-coded events */
+.hsm-timeline { --k-milestone: #1a9e8f; --k-invest: #3b6fd8; --k-attack: #cc4c02; --k-funding: #fe9929; --k-court: #993404; --k-rule: #662506;
+  margin-top: var(--cds-gap-lg); max-width: 80ch; border: 1px solid var(--color-border-line); border-radius: var(--cds-radius);
+  background: var(--color-panel); }
+/* endnotes: a small number that shows its source on hover or focus */
+.hsm-fn { position: relative; display: inline; cursor: help; outline: none; }
+.hsm-fn sup { font-family: var(--font-anthropic-sans); font-size: .62em; font-weight: var(--cds-font-weight-medium); color: var(--color-fg-muted); padding: 0 1px; line-height: 0; }
+.hsm-fn:hover sup, .hsm-fn:focus sup, .hsm-fn:focus-within sup { color: var(--color-fg); text-decoration: underline; }
+.hsm-fn-pop { display: none; position: absolute; left: -0.5em; bottom: 100%; z-index: 30; width: max-content; max-width: min(300px, 80vw);
+  font-family: var(--font-anthropic-sans); font-size: var(--cds-font-size-caption); font-weight: 400; line-height: 1.4; color: var(--color-fg); text-transform: none; letter-spacing: 0;
+  background: var(--cds-surface-popover); border: 1px solid var(--cds-border); box-shadow: var(--cds-shadow-popover); border-radius: var(--cds-radius); padding: var(--cds-pad-sm); }
+.hsm-fn-pop::after { content: ""; position: absolute; left: 0; right: 0; top: 100%; height: 6px; }
+.hsm-fn:hover .hsm-fn-pop, .hsm-fn:focus .hsm-fn-pop, .hsm-fn:focus-within .hsm-fn-pop { display: block; }
+.hsm-fn-pop a { color: inherit; text-decoration: underline; }
+/* title block: small orange kicker, very large title, quieter subtitle */
+#intro > .hsm-kicker { color: #993404; font-weight: var(--cds-font-weight-medium); letter-spacing: .14em; margin-bottom: var(--cds-gap-sm); }
+#intro .hsm-title { font-size: clamp(2.6rem, 7vw, 4.75rem); line-height: .98; letter-spacing: -.01em; font-weight: 600; margin: 0 0 var(--cds-gap-md); }
+#intro .hsm-subtitle { font-family: var(--font-anthropic-sans); font-size: clamp(1.05rem, 2.2vw, 1.4rem); font-weight: 400; color: var(--color-fg-muted);
+  margin: 0 0 var(--cds-gap-lg); padding-top: var(--cds-gap-md); border-top: 3px solid #993404; max-width: 40ch; }
+/* section banner: deep red block for the section's kicker, headline and pull stats */
+.hsm-banner { --banner: #993404; background: var(--banner); color: #fff; border-radius: var(--cds-radius); padding: var(--cds-pad-lg) calc(var(--cds-pad-lg) * 1.4);
+  display: grid; gap: var(--cds-gap-sm); }
+.hsm-banner .hsm-kicker { color: #fff; font-weight: var(--cds-font-weight-medium); }
+.hsm-chapter .hsm-banner h2 { color: #fff; font-size: var(--cds-font-size-title); line-height: 1.2; max-width: 30ch; }
+.hsm-banner .hsm-facts { margin-top: var(--cds-gap-md); padding-top: var(--cds-gap-md); border-top: 1px solid rgba(255, 255, 255, .25); }
+.hsm-banner .hsm-fact .v { color: #fff; }
+.hsm-banner .hsm-fact .l { color: #fff; }
+.hsm-chapter:has(> .hsm-banner) { border-top: none; }
+.hsm-fact .v.hsm-down::before { content: "▼"; font-size: .55em; vertical-align: .2em; margin-right: .3em; }
+/* "Details" hovers that hold the longer method notes */
+.hsm-dtrow { margin: 0; }
+.hsm-dt-label { font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); border-bottom: 1px dotted currentColor; }
+.hsm-dt-label::before { content: "ⓘ "; }
+.hsm-dt:hover .hsm-dt-label, .hsm-dt:focus .hsm-dt-label, .hsm-dt:focus-within .hsm-dt-label { color: var(--color-fg); }
+.hsm-dt .hsm-fn-pop { max-width: min(440px, 90vw); }
+.hsm-timeline summary { cursor: pointer; list-style: none; display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--cds-gap-xs) var(--cds-gap-md); padding: var(--cds-pad-md) var(--cds-pad-lg); }
+.hsm-timeline summary::-webkit-details-marker { display: none; }
+.hsm-timeline summary { position: relative; padding-right: calc(var(--cds-pad-lg) + 1.6em); }
+.hsm-timeline summary::after { content: ""; position: absolute; right: var(--cds-pad-lg); top: 50%; width: .6em; height: .6em; margin-top: -.45em;
+  border-right: 2px solid var(--color-fg); border-bottom: 2px solid var(--color-fg); transform: rotate(45deg); transition: transform .2s, margin-top .2s; }
+.hsm-timeline[open] summary::after { transform: rotate(-135deg); margin-top: -.1em; }
+.hsm-timeline summary:hover .hsm-tl-title { text-decoration: underline; text-underline-offset: 3px; }
+.hsm-tl-title { font-family: var(--font-anthropic-serif); font-size: var(--cds-font-size-heading); }
+.hsm-tl-hint { color: var(--color-fg-muted); font-size: var(--cds-font-size-caption); }
+.hsm-timeline[open] .hsm-tl-hint { visibility: hidden; }
+.hsm-tl-legend { display: flex; flex-wrap: wrap; gap: var(--cds-gap-xs); padding: 0 var(--cds-pad-lg) var(--cds-pad-sm); }
+.hsm-tl-chip { --k: var(--color-fg-muted); display: inline-block; font-size: 11px; font-weight: var(--cds-font-weight-medium); letter-spacing: .03em; text-transform: uppercase;
+  color: var(--k); background: color-mix(in srgb, var(--k) 14%, transparent); border: 1px solid color-mix(in srgb, var(--k) 35%, transparent); border-radius: 999px; padding: 1px 8px; }
+.hsm-timeline .k-milestone { --k: var(--k-milestone); } .hsm-timeline .k-invest { --k: var(--k-invest); } .hsm-timeline .k-attack { --k: var(--k-attack); }
+.hsm-timeline .k-funding { --k: var(--k-funding); } .hsm-timeline .k-court { --k: var(--k-court); } .hsm-timeline .k-rule { --k: var(--k-rule); }
+.hsm-timeline ol { list-style: none; margin: 0; padding: var(--cds-pad-sm) var(--cds-pad-lg) var(--cds-pad-md) calc(var(--cds-pad-lg) + 14px); position: relative; display: grid; gap: var(--cds-gap-sm); }
+.hsm-timeline ol::before { content: ""; position: absolute; top: var(--cds-pad-sm); bottom: var(--cds-pad-md); left: calc(var(--cds-pad-lg) + 4px); width: 3px; border-radius: 3px;
+  background: var(--color-border-line); }
+.hsm-timeline li.k-attack, .hsm-timeline li.k-rule { background: color-mix(in srgb, var(--k) 8%, var(--color-bg)); }
+.hsm-timeline li { --k: var(--color-fg-muted); position: relative; display: grid; grid-template-columns: 7.5em 1fr; gap: var(--cds-gap-sm); line-height: 1.45;
+  background: var(--color-bg); border: 1px solid var(--color-border-line); border-left: 4px solid var(--k); border-radius: var(--cds-radius); padding: var(--cds-pad-sm) var(--cds-pad-md); }
+.hsm-timeline li::before { content: ""; position: absolute; left: -20px; top: 1em; width: 11px; height: 11px; border-radius: 50%; background: var(--k); box-shadow: 0 0 0 3px var(--color-panel); }
+.hsm-timeline li .t { font-family: var(--font-anthropic-serif); font-size: var(--cds-font-size-heading); color: var(--k); font-variant-numeric: tabular-nums; line-height: 1.2; }
+.hsm-timeline li .d .hsm-tl-chip { margin-right: var(--cds-gap-xs); vertical-align: 1px; }
+.hsm-timeline > .hsm-note { padding: 0 var(--cds-pad-lg) var(--cds-pad-md); margin: 0; }
+@media (max-width: 560px) { .hsm-timeline li { grid-template-columns: 1fr; gap: 2px; } }
+.hsm details.hsm-timeline { color: var(--color-fg); }
+.hsm details.hsm-timeline li { max-width: none; margin-bottom: 0; }
+@media print { .hsm-timeline summary::after { display: none; } }
+.hsm-why { margin-top: var(--cds-gap-lg); max-width: 78ch; }
+.hsm-why .hsm-h3 { margin-top: 0; }
+.hsm-why li { margin-bottom: var(--cds-gap-xs); }
+.hsm-why .hsm-note { margin-top: var(--cds-gap-sm); }
+.hsm-callout ul { margin: var(--cds-gap-xs) 0 0; padding-left: 1.2em; line-height: 1.5; }
+.hsm-controls { display: flex; flex-wrap: wrap; gap: var(--cds-gap-md); align-items: center; }
+.hsm-controls label { display: flex; gap: var(--cds-gap-sm); align-items: center; color: var(--color-fg-muted); flex-wrap: wrap; }
+.hsm-btn, .hsm-x { font: inherit; font-size: var(--cds-font-size-caption); padding: var(--cds-pad-xs) var(--cds-pad-sm); border: 1px solid var(--color-border-line); border-radius: var(--cds-radius); background: var(--color-panel); color: var(--color-fg); cursor: pointer; }
+.hsm-btn:hover, .hsm-x:hover { border-color: var(--color-fg-muted); }
+.hsm-toggle { display: flex; flex-wrap: wrap; gap: var(--cds-gap-xs); }
+.hsm-servedmap { max-width: 980px; margin-top: var(--cds-gap-sm); }
+.hsm-servedmap .cty { cursor: default; }
+.hsm-tt[aria-pressed="true"], .hsm-wt[aria-pressed="true"], .hsm-st[aria-pressed="true"], .hsm-ft[aria-pressed="true"], .hsm-sr[aria-pressed="true"], .hsm-lv[aria-pressed="true"], .hsm-cl[aria-pressed="true"] { background: #993404; color: #fff; border-color: #993404; }
+.hsm-btn:hover, .hsm-x:hover { border-color: #cc4c02; }
+.hsm-fn:hover sup, .hsm-fn:focus sup, .hsm-fn:focus-within sup { color: #993404; }
+.hsm-callout { border-left: 4px solid #fe9929; }
+.hsm-pbar .t i { background: #993404 !important; }
+.hsm-main { display: grid; grid-template-columns: minmax(0, 2fr) minmax(280px, 1fr); gap: var(--cds-gap-lg); align-items: start; }
+@media (max-width: 900px) { .hsm-main { grid-template-columns: minmax(0, 1fr); } }
+.hsm-card { background: var(--color-panel); border: 1px solid var(--color-border-line); border-radius: var(--cds-radius); padding: var(--cds-pad-lg); }
+.hsm-mapbox { position: relative; }
+.hsm-map { position: relative; min-height: 320px; }
+.hsm-map svg { width: 100%; height: auto; display: block; touch-action: none; }
+.hsm-map .cty { stroke: var(--color-bg); stroke-width: 0.25; vector-effect: non-scaling-stroke; cursor: pointer; }
+.hsm-map .cty:hover { stroke: var(--color-fg); stroke-width: 1; }
+.hsm-map .cty.sel { stroke: var(--color-fg); stroke-width: 2; }
+.hsm-map .states { fill: none; stroke: var(--color-bg); stroke-width: 1; vector-effect: non-scaling-stroke; pointer-events: none; }
+.hsm-map .inset-box { fill: none; stroke: var(--color-border-line); stroke-dasharray: 3 3; vector-effect: non-scaling-stroke; }
+.hsm-map .inset-label, .hsm-legend text { fill: var(--cds-text-secondary); font-size: 11px; }
+.hsm-legend { display: block; width: 100%; max-width: 380px; height: 46px; margin-top: var(--cds-gap-sm); }
+.hsm-tip { position: absolute; pointer-events: none; background: var(--cds-surface-popover); border: 1px solid var(--cds-border); box-shadow: var(--cds-shadow-popover); border-radius: var(--cds-radius); padding: var(--cds-pad-sm); font-size: var(--cds-font-size-caption); max-width: 250px; z-index: 5; }
+.hsm-tip b { display: block; margin-bottom: 2px; }
+.hsm-tip span { display: block; color: var(--cds-text-secondary); }
+.hsm-group { border-top: 1px solid var(--color-border-line); margin-top: var(--cds-gap-lg); }
+.hsm-h3 { font-size: var(--cds-font-size-body); font-weight: var(--cds-font-weight-medium); margin: var(--cds-gap-md) 0 var(--cds-gap-xs); }
+.hsm-facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: var(--cds-gap-md); margin: var(--cds-gap-sm) 0; }
+.hsm-fact .v { font-family: var(--font-anthropic-serif); font-size: var(--cds-font-size-title); font-variant-numeric: tabular-nums; }
+.hsm-fact .l { color: var(--color-fg-muted); font-size: var(--cds-font-size-caption); }
+.hsm-small .hsm-fact .v { font-size: var(--cds-font-size-heading); }
+.hsm-trend { min-height: 170px; position: relative; margin-top: var(--cds-gap-sm); }
+.hsm-tablewrap { overflow-x: auto; margin-top: var(--cds-gap-sm); }
+.hsm-sitewrap { max-height: 340px; overflow-y: auto; }
+.hsm-table { width: 100%; border-collapse: collapse; font-size: var(--cds-font-size-caption); font-variant-numeric: tabular-nums; }
+.hsm-table th, .hsm-table td { text-align: left; padding: 4px 6px; border-bottom: 1px solid var(--color-border-line); vertical-align: top; }
+.hsm-table th.n, .hsm-table td.n { text-align: right; }
+.hsm-click { cursor: pointer; }
+.hsm-click:hover td, .hsm-click.sel td { background: var(--color-bg); }
+.hsm-click.sel td:first-child { box-shadow: inset 3px 0 0 var(--color-fg); }
+.hsm-profile { margin-top: var(--cds-gap-sm); }
+.hsm-ptitle { font-weight: var(--cds-font-weight-medium); margin-top: var(--cds-gap-sm); }
+.hsm-plabel { color: var(--color-fg-muted); font-size: var(--cds-font-size-caption); margin-top: var(--cds-gap-md); text-transform: uppercase; letter-spacing: .05em; }
+.hsm-pbars { display: grid; gap: 4px; margin-top: var(--cds-gap-xs); font-size: var(--cds-font-size-caption); }
+.hsm-pbar { display: grid; grid-template-columns: minmax(110px, 40%) 1fr 42px; gap: 8px; align-items: center; }
+.hsm-pbar .t { background: var(--color-bg); border-radius: 2px; height: 10px; overflow: hidden; }
+.hsm-pbar .t i { display: block; height: 100%; }
+.hsm-pbar .n { text-align: right; font-variant-numeric: tabular-nums; }
+.hsm-status-closed { color: var(--color-bad); }
+.hsm-status-nr { color: var(--color-warn); }
+.hsm-ctable th div { font-weight: var(--cds-font-weight-medium); }
+.hsm-ctable .grp td { font-weight: var(--cds-font-weight-medium); background: var(--color-panel); padding-top: var(--cds-gap-sm); }
+.hsm .hsm-ctable tr.grp td { font-family: var(--hsm-head); font-size: clamp(1.05rem, 1rem + .3vw, 1.2rem); font-weight: 600; color: #7a2a03; padding-top: var(--cds-gap-md); padding-bottom: var(--cds-gap-xs); }
+
+.hsm-x { padding: 1px 6px; margin-top: 4px; }
+.hsm-cases { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: var(--cds-gap-md); }
+.hsm-case h3 { margin: 0 0 var(--cds-gap-xs); font-size: var(--cds-font-size-body); font-weight: var(--cds-font-weight-medium); }
+.hsm-case p { margin: 0 0 var(--cds-gap-sm); line-height: 1.45; }
+.hsm details { color: var(--color-fg-muted); }
+.hsm details li { max-width: 78ch; line-height: 1.45; margin-bottom: 4px; }
+.hsm a { color: inherit; }
+.hsm-sitemap { position: relative; min-height: 260px; max-width: 980px; }
+.hsm-sitemap-wrap { position: relative; }
+.hsm-sitemap-wrap svg { width: 100%; height: auto; display: block; }
+.hsm-sitecanvas { position: absolute; left: 0; top: 0; }
+.hsm-sitemap .hsm-land { fill: var(--color-panel); stroke: none; }
+.hsm-sitemap .hsm-statelines { fill: none; stroke: var(--color-border-line); stroke-width: 0.6; }
+.hsm-sitemap .hsm-insetbox { fill: none; stroke: var(--color-border-line); stroke-dasharray: 3 3; }
+.hsm-sitemap .hsm-insetlabel { fill: var(--cds-text-secondary); font-size: 11px; }
+.hsm-sitecount { margin-top: var(--cds-gap-xs); font-variant-numeric: tabular-nums; }
+.hsm-sitelegend b { font-weight: var(--cds-font-weight-medium); color: var(--color-fg); }
+/* rural-urban dot chart */
+.hsm-dots text { font-size: 12px; fill: var(--color-fg); }
+.hsm-dots .hsm-dots-label { fill: var(--cds-text-secondary); }
+.hsm-dots .is-combined .hsm-dots-label { fill: var(--color-fg); font-weight: 600; }
+.hsm-dots .hsm-dots-legend, .hsm-dots .hsm-dots-tick, .hsm-dots .hsm-dots-vs { fill: var(--cds-text-secondary); font-size: 11px; }
+.hsm-dots .hsm-dots-val { font-variant-numeric: tabular-nums; font-weight: 600; }
+.hsm-dots .hsm-dots-grid { stroke: var(--cds-chart-grid); }
+.hsm-dots .hsm-dots-sep { stroke: var(--color-border-line); }
+.hsm-dots .hsm-dots-link { stroke: var(--cds-chart-axis); stroke-width: 2; }
+.hsm-dots .hsm-dots-row:hover .hsm-dots-label { fill: var(--color-fg); }
+#chart-ruca-served { min-height: 0; }
+/* small multiples: two bar panels side by side */
+.hsm-chart-wide { max-width: 900px; min-height: 0; }
+.hsm-smult { display: grid; grid-template-columns: 1fr; gap: var(--cds-gap-lg); }
+.hsm-smult-title { font-size: var(--cds-font-size-caption); font-weight: var(--cds-font-weight-medium); color: var(--color-fg); margin: 0 0 var(--cds-gap-xs); }
+@media print { .hsm-controls, .hsm-toggle, .hsm-btn { display: none; } }
+/* subheads: section headings and in-section subheads stand apart from body text */
+.hsm-chapter > h2 { font-size: 1.6rem; font-weight: 600; line-height: 1.25; max-width: 42ch; }
+.hsm-chapter > .hsm-h3 { font-family: var(--font-anthropic-serif); font-size: 1.3rem; font-weight: 600; line-height: 1.3; color: var(--color-fg);
+  margin: var(--cds-gap-lg) 0 0; padding-left: 12px; border-left: 4px solid #fe9929; max-width: 60ch; }
+.hsm-callout > p:first-child { font-weight: 700; }
+.hsm-pull { margin: var(--cds-gap-md) 0; padding: 6px 0 6px 20px; border-left: 4px solid #993404; max-width: 56ch; }
+.hsm-pull blockquote, .hsm-pull p { margin: 0; font-family: var(--font-anthropic-serif); font-size: 1.3rem; line-height: 1.4; color: var(--color-fg); }
+.hsm-pull figcaption { margin-top: 8px; font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); }
+.hsm-place { font: inherit; font-size: var(--cds-font-size-caption); padding: var(--cds-pad-xs) var(--cds-pad-sm); min-width: 270px;
+  border: 1px solid var(--color-border-line); border-radius: var(--cds-radius); background: var(--color-panel); color: var(--color-fg); }
+/* "On the ground" stories placed through the narrative */
+.hsm-story { max-width: 70ch; margin: var(--cds-gap-md) 0; padding: var(--cds-pad-md) var(--cds-pad-lg); background: var(--color-panel);
+  border: 1px solid var(--color-border-line); border-top: 4px solid #993404; border-radius: var(--cds-radius); }
+.hsm-story-k { margin: 0 !important; font-size: var(--cds-font-size-caption); font-weight: var(--cds-font-weight-medium); letter-spacing: .06em; text-transform: uppercase; color: #993404; }
+.hsm-story h3 { margin: 4px 0 0; font-family: var(--font-anthropic-serif); font-size: 1.2rem; font-weight: 600; }
+.hsm-story .hsm-go { margin-top: var(--cds-gap-sm); }
+/* page fonts: Bembo Book for body text, ITC Franklin Gothic Book for headlines and subheads.
+   Both are licensed (Monotype): readers who have them installed see them; everyone else gets the
+   closest free faces, EB Garamond and Libre Franklin. */
+.hsm { --hsm-body: "Bembo Book MT Pro", "Bembo Book", "Bembo", "EB Garamond", Garamond, Georgia, serif;
+  --hsm-head: "ITC Franklin Gothic Std", "ITC Franklin Gothic", "Franklin Gothic Book", "Libre Franklin", "Franklin Gothic", Arial, sans-serif;
+  font-family: var(--hsm-body); font-size: 1.06rem; }
+.hsm h1, .hsm h2, .hsm h3, .hsm .hsm-h3, .hsm .hsm-title, .hsm .hsm-subtitle, .hsm .hsm-kicker, .hsm .hsm-tl-title,
+.hsm .hsm-story-k, .hsm .hsm-smult-title, .hsm .hsm-fact .v, .hsm #notes > summary, .hsm .hsm-banner .hsm-fact .l,
+.hsm .hsm-timeline li .t { font-family: var(--hsm-head) !important; }
+/* charts, controls, tooltips and small print stay in the sans for legibility */
+.hsm svg text, .hsm .hsm-btn, .hsm .hsm-x, .hsm select, .hsm input, .hsm label, .hsm .hsm-tip, .hsm .hsm-legendrow, .hsm .hsm-table,
+.hsm .hsm-dt-label, .hsm .hsm-fn sup, .hsm .hsm-tl-chip { font-family: var(--hsm-head); }
+.hsm .hsm-pull blockquote, .hsm .hsm-pull p { font-family: var(--hsm-body); }
+/* title, banner headlines and subheads in bold Franklin Gothic */
+.hsm h1.hsm-title, .hsm .hsm-chapter h2, .hsm .hsm-chapter > .hsm-h3, .hsm .hsm-story h3 { font-weight: 700 !important; }
+.hsm h1.hsm-title { color: #7a2a03; }
+.hsm #intro .hsm-subtitle { border-top-color: #7a2a03; }
+.hsm .hsm-story h3 { font-family: var(--hsm-body) !important; font-weight: 600 !important; font-size: 1.3rem; }
+/* callout boxes (why infant/toddler care costs more; federal enrollment rules): beige like the story cards,
+   with their first line as a white-on-brown header band */
+.hsm .hsm-callout { background: #f6efe4; border: 1px solid #e6d8c4; color: #7a2a03; padding: 0 var(--cds-pad-lg) var(--cds-pad-md); overflow: hidden; }
+.hsm .hsm-callout p, .hsm .hsm-callout li, .hsm .hsm-callout b { color: #7a2a03; }
+.hsm .hsm-callout > p:first-child { margin: 0 calc(-1 * var(--cds-pad-lg)) var(--cds-gap-sm) !important; padding: var(--cds-pad-sm) var(--cds-pad-lg);
+  background: #993404; color: #fff; font-family: var(--hsm-head); font-weight: 600; letter-spacing: .02em; max-width: none; }
+.hsm .hsm-callout > p:first-child .hsm-fn sup { color: #fff; }
+/* story cards: light beige, all text in the headline's dark brown */
+.hsm .hsm-story { background: #f6efe4; border-color: #e6d8c4; color: #7a2a03; }
+.hsm .hsm-story h3, .hsm .hsm-story p, .hsm .hsm-story b, .hsm .hsm-story .hsm-story-k { color: #7a2a03; }
+.hsm .hsm-story .hsm-go { background: #fffaf3; border-color: #d9c6ab; color: #7a2a03; }
+/* responsive layout: a centered column that grows with the window (up to 1200px), text lines kept readable,
+   charts and maps filling the column */
+.hsm { max-width: 1200px; margin-inline: auto; padding-inline: clamp(0px, 2vw, 28px); font-size: clamp(1rem, .94rem + .3vw, 1.15rem); }
+.hsm .hsm-chapter p, .hsm .hsm-intro, .hsm .hsm-lede, .hsm .hsm-sub, .hsm .hsm-note { max-width: 80ch; }
+.hsm .hsm-chapter > h2, .hsm .hsm-chapter > .hsm-h3 { max-width: 52ch; }
+.hsm .hsm-chapter .hsm-banner h2 { max-width: 36ch; }
+.hsm .hsm-callout, .hsm .hsm-story, .hsm .hsm-timeline { max-width: 84ch; }
+.hsm .hsm-pull { max-width: 64ch; }
+.hsm .hsm-servedmap, .hsm .hsm-sitemap { max-width: 100%; }
+.hsm .hsm-chart, .hsm .hsm-chart-wide { max-width: 920px; }   /* wider than this, line charts get flat and hard to read */
+.hsm #chart-pay { max-width: 80ch; }
+/* scroll-in: charts draw as they come into view (core.js adds .hsm-anim to the page and .hsm-in to each chart).
+   Lines trace left to right, bars grow from their base, dots and labels fade in, donuts turn in, maps fade up. */
+@keyframes hsm-draw { to { stroke-dashoffset: 0; } }
+@keyframes hsm-growx { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+@keyframes hsm-growy { from { transform: scaleY(0); } to { transform: scaleY(1); } }
+@keyframes hsm-fade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes hsm-pop { from { opacity: 0; transform: scale(.7) rotate(-40deg); } to { opacity: 1; transform: none; } }
+.hsm-anim .hsm-chart svg > path[fill="none"] { stroke-dasharray: 3000; stroke-dashoffset: 3000; }
+.hsm-anim .hsm-chart.hsm-in svg > path[fill="none"] { animation: hsm-draw 1.8s ease-out forwards; }
+.hsm-anim .hsm-chart svg circle, .hsm-anim .hsm-chart svg text.barval { opacity: 0; }
+.hsm-anim .hsm-chart.hsm-in svg circle { animation: hsm-fade .5s ease-out .9s forwards; }
+.hsm-anim .hsm-chart.hsm-in svg text.barval { animation: hsm-fade .5s ease-out .7s forwards; }
+.hsm-anim .hsm-chart svg rect { transform-box: fill-box; transform-origin: left center; transform: scaleX(0); }
+.hsm-anim .hsm-chart.hsm-in svg rect { animation: hsm-growx .9s cubic-bezier(.2,.7,.2,1) forwards; }
+.hsm-anim #chart-slots svg rect, .hsm-anim #chart-leave svg rect { transform-origin: center bottom; transform: scaleY(0); }
+.hsm-anim #chart-slots.hsm-in svg rect, .hsm-anim #chart-leave.hsm-in svg rect { animation: hsm-growy .9s cubic-bezier(.2,.7,.2,1) forwards; }
+.hsm-anim #chart-pay svg g path { transform-box: fill-box; transform-origin: center; opacity: 0; }
+.hsm-anim #chart-pay.hsm-in svg g path { animation: hsm-pop 1s cubic-bezier(.2,.7,.2,1) forwards; }
+.hsm .hsm-map, .hsm .hsm-sitemap { transition: opacity .8s ease, transform .8s ease; }
+.hsm-anim .hsm-map:not(.hsm-in), .hsm-anim .hsm-sitemap:not(.hsm-in) { opacity: 0; transform: translateY(14px); }
+@media print { .hsm-anim svg * { animation: none !important; opacity: 1 !important; stroke-dashoffset: 0 !important; }
+  .hsm-anim .hsm-chart svg rect { transform: none !important; } .hsm-anim .hsm-map, .hsm-anim .hsm-sitemap { opacity: 1 !important; transform: none !important; } }
+/* pull quotes: bold, in the same brown as their side rule */
+.hsm .hsm-pull blockquote, .hsm .hsm-pull p { font-weight: 600; color: #993404; }
+/* no side rule: a large opening quotation mark hangs at the left, the closing mark sits at the end of the text */
+.hsm .hsm-pull { position: relative; border-left: none; padding: 10px 0 6px 3rem; }
+.hsm .hsm-pull blockquote::before, .hsm .hsm-pull > p::before { content: "\201C"; position: absolute; left: 0; top: -.12em;
+  font-family: var(--hsm-body); font-size: 4.6rem; line-height: 1; font-weight: 600; color: #993404; opacity: .85; }
+/* closing mark mirrors the opening one: hung outside the text at the lower right, beside the last line */
+.hsm .hsm-pull { padding-right: 3rem; }
+.hsm .hsm-pull blockquote, .hsm .hsm-pull > p { position: relative; }
+.hsm .hsm-pull blockquote::before, .hsm .hsm-pull > p::before { left: -3rem; top: -.12em; }
+.hsm .hsm-pull blockquote::after, .hsm .hsm-pull > p::after { content: "\201D"; position: absolute; right: -3rem; bottom: -3.3rem;
+  font-family: var(--hsm-body); font-size: 4.6rem; font-weight: 600; line-height: 1; color: #993404; opacity: .85; }
+/* subtitle: the headline's serif and color, softened */
+.hsm #intro .hsm-subtitle { font-family: var(--hsm-head) !important; color: #7a2a03;
+  text-transform: uppercase; letter-spacing: .08em; font-weight: var(--cds-font-weight-medium); font-size: clamp(.95rem, 1.6vw, 1.1rem); }
+/* compare: "Add a place" on its own line under the geography buttons, its list text the size of those buttons */
+#compare .hsm-controls > .hsm-toggle { flex-basis: 100%; }
+.hsm .hsm-pick { font-size: var(--cds-font-size-caption); }
+/* explore map controls: geography buttons on line 1, Find a place on line 2, Choose data last */
+#controls > .hsm-toggle { flex-basis: 100%; }
+/* the chosen measure shows like a pressed button: dark brown with white text, at the buttons' text size */
+.hsm .hsm-metric { font-size: var(--cds-font-size-caption); background-color: #993404; color: #fff; border-color: #993404; }
+.hsm .hsm-metric option, .hsm .hsm-metric optgroup { background-color: var(--color-panel); color: var(--color-fg); }
+/* title and section headlines in the serif (Bembo Book, or EB Garamond); in-section subheads stay in Franklin Gothic */
+.hsm h1.hsm-title, .hsm .hsm-chapter h2 { font-family: var(--hsm-body) !important; font-weight: 600 !important; letter-spacing: 0; }
+/* in-section subheads: serif too, without the orange side bar */
+.hsm .hsm-chapter > .hsm-h3 { font-family: var(--hsm-body) !important; font-weight: 600 !important; border-left: none; padding-left: 0; }
+/* section headings and in-section subheads: one size, in the headline's dark brown (banner headlines stay white) */
+.hsm .hsm-chapter > h2, .hsm .hsm-chapter > .hsm-h3 { color: #7a2a03; font-size: 1.45rem; line-height: 1.25; max-width: 42ch; }
+/* the opening paragraph matches the two intro paragraphs after it */
+.hsm .hsm-lede { font-family: var(--hsm-body); font-size: inherit; line-height: 1.55; max-width: 68ch; margin: var(--cds-gap-md) 0 0; }
+/* "How these numbers are built": a closed banner at the foot of the page that opens on click */
+#notes { margin-top: var(--cds-gap-lg); }
+#notes > summary { list-style: none; cursor: pointer; display: flex; justify-content: space-between; align-items: center; gap: var(--cds-gap-md);
+  background: #993404; color: #fff; border-radius: var(--cds-radius); padding: var(--cds-pad-lg) calc(var(--cds-pad-lg) * 1.4);
+  font-family: var(--font-anthropic-serif); font-size: var(--cds-font-size-heading); }
+#notes > summary::-webkit-details-marker { display: none; }
+#notes > summary::after { content: "Show methods +"; font-family: var(--font-anthropic-sans); font-size: var(--cds-font-size-caption); letter-spacing: .04em; opacity: .9; white-space: nowrap; }
+#notes[open] > summary { border-radius: var(--cds-radius) var(--cds-radius) 0 0; }
+#notes[open] > summary::after { content: "Hide methods −"; }
+#notes > summary:hover { background: #7f2b03; }
+#notes > ul { margin: 0; padding: var(--cds-pad-lg) calc(var(--cds-pad-lg) * 1.4) var(--cds-pad-lg) calc(var(--cds-pad-lg) * 1.4 + 1.2em);
+  background: var(--color-panel); border: 1px solid var(--color-border-line); border-top: none; border-radius: 0 0 var(--cds-radius) var(--cds-radius); color: var(--color-fg); }
+.hsm-place:focus { outline: 2px solid #fe9929; outline-offset: 1px; }
+/* the map measure picker sits on its own line, last in the controls, just above the map */
+#controls > label:has(.hsm-metric) { flex-basis: 100%; order: 10; }
+#controls > label.hsm-cmp2 { flex-basis: 100%; order: 11; display: flex; align-items: center; gap: var(--cds-gap-sm); flex-wrap: wrap; }
+.hsm .hsm-cmp2-lab { font-family: var(--hsm-head); font-size: var(--cds-font-size-caption); font-weight: 600; color: #7a2a03; }
+.hsm .hsm-metric2 { font-size: var(--cds-font-size-caption); background-color: #fffaf3; color: #3b2a20; border: 1px solid #993404; max-width: 100%; }
+.hsm .hsm-swipe-line { stroke: #7a2a03; stroke-width: 2.5; vector-effect: non-scaling-stroke; }
+.hsm .hsm-swipe-hit { fill: transparent; cursor: ew-resize; }
+.hsm .hsm-swipe-knob { cursor: ew-resize; outline: none; }
+.hsm .hsm-swipe-knob circle { fill: #993404; stroke: #fff; stroke-width: 2.5; }
+.hsm .hsm-swipe-knob path { fill: none; stroke: #fff; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.hsm .hsm-swipe-knob:focus-visible circle { stroke: #fe9929; stroke-width: 4; }
+.hsm .hsm-swipe-labels text { font: 600 15px var(--hsm-head); fill: #3b2a20; paint-order: stroke; stroke: #fdfaf5; stroke-width: 5px; stroke-linejoin: round; }
+.hsm .hsm-legend2 { margin-top: 2px; }
+#controls + .hsm-note:empty { display: none; }
+/* reset zoom sits on the map itself, lower right, above the legend */
+.hsm-mapframe { position: relative; }
+/* zoom buttons on the story maps, top right */
+.hsm .hsm-sitemap, .hsm .hsm-map { position: relative; }
+.hsm .hsm-zoomctl { position: absolute; top: 6px; right: 6px; z-index: 4; display: flex; gap: 4px; }
+.hsm .hsm-zoomctl .hsm-btn { min-width: 30px; padding: 2px 8px; box-shadow: var(--cds-shadow-popover); }
+.hsm .hsm-sitemap-wrap { overflow: hidden; cursor: grab; }
+.hsm .hsm-sitemap-wrap:active, .hsm .hsm-map svg:active { cursor: grabbing; }
+.hsm .hsm-sitemap .hsm-statelines, .hsm .hsm-sitemap .hsm-insetbox { vector-effect: non-scaling-stroke; }
+.hsm-mapframe > .hsm-reset { position: absolute; right: 8px; bottom: 58px; z-index: 4; box-shadow: var(--cds-shadow-popover); }
+#chart-pay { max-width: 68ch; min-height: 0; }
+#chart-pay .hsm-legendrow { justify-content: center; }
+/* timeline header: Franklin Gothic in all caps like the banner kickers, in the headline brown */
+.hsm .hsm-timeline .hsm-tl-title { font-family: var(--hsm-head) !important; font-weight: var(--cds-font-weight-medium); color: #7a2a03;
+  text-transform: uppercase; letter-spacing: .08em; }
+/* the methods banner's title in the same style (white on its brown band) */
+.hsm #notes > summary { font-family: var(--hsm-head) !important; font-weight: var(--cds-font-weight-medium); text-transform: uppercase; letter-spacing: .08em; }
+.hsm #notes > summary::after { text-transform: none; letter-spacing: .04em; }
+/* banner headlines a step larger */
+.hsm .hsm-chapter .hsm-banner h2 { font-size: calc(var(--cds-font-size-title) * 1.15); line-height: 1.18; }
+/* jump-to cards under the intro: one per banner section, in the banners' brown */
+.hsm .hsm-jump { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(210px, 100%), 1fr)); gap: var(--cds-gap-md); }
+.hsm .hsm-jump-card { display: flex; flex-direction: column; gap: 6px; padding: var(--cds-pad-md) var(--cds-pad-lg); padding-right: 2.4rem; position: relative;
+  background: #f2dcc8; color: #7a2a03; border: 1px solid #e6c7aa; border-radius: var(--cds-radius); text-decoration: none; transition: background .15s, transform .15s; }
+.hsm .hsm-jump-card:hover, .hsm .hsm-jump-card:focus-visible { background: #ebcdb2; transform: translateY(-2px); }
+.hsm .hsm-jump-card:focus-visible { outline: 2px solid #fe9929; outline-offset: 2px; }
+.hsm .hsm-jump-card .k { font-family: var(--hsm-head); font-size: var(--cds-font-size-caption); font-weight: var(--cds-font-weight-medium); text-transform: uppercase; letter-spacing: .08em; }
+.hsm .hsm-jump-card .t { font-family: var(--hsm-body); font-size: 1.05rem; line-height: 1.3; }
+.hsm .hsm-jump-card::after { content: "\2193"; position: absolute; right: var(--cds-pad-md); bottom: var(--cds-pad-md); font-size: 1.1rem; opacity: .85; }
+.hsm .hsm-chapter { scroll-margin-top: 16px; }
+.hsm #intro .hsm-jump { margin-top: var(--cds-gap-lg); margin-bottom: var(--cds-gap-lg); }
+/* the place card's Close button: top right, shown only while a place is selected */
+.hsm #county.hsm-card { position: relative; }
+.hsm #county .hsm-h2 { padding-right: 6rem; }
+.hsm .hsm-close { position: absolute; top: var(--cds-pad-md); right: var(--cds-pad-md); }
+/* subtitle on one line, with its rule as wide as the text */
+.hsm #intro .hsm-subtitle { max-width: 100%; width: fit-content; white-space: nowrap; font-size: clamp(.72rem, 3vw, 1.1rem); }
+/* pull quotes: a vertical line in the quote's brown beside the text, the big opening mark hanging in the indent,
+   and the closing mark at the end of the text, the same size as the text */
+.hsm .hsm-pull { padding-right: 0; }
+.hsm .hsm-pull blockquote, .hsm .hsm-pull > p { border-left: 3px solid #993404; padding-left: 1rem; }
+.hsm .hsm-pull blockquote::after, .hsm .hsm-pull > p::after { content: "\201D"; position: static; font-size: inherit; line-height: inherit;
+  font-family: inherit; font-weight: inherit; color: inherit; opacity: 1; }
+.hsm .hsm-pull figcaption { padding-left: calc(1rem + 3px); text-align: right; }
+/* a short paragraph inside a banner, under its headline: white body text */
+.hsm .hsm-banner .hsm-banner-text { color: #fff; font-family: var(--hsm-body); margin: var(--cds-gap-md) 0 0; max-width: none; line-height: 1.5;
+  padding-top: var(--cds-gap-md); border-top: 1px solid rgba(255, 255, 255, .25); }   /* same divider as the pull stats in the other banners */
+/* a very light warm background for the whole page (plain color, no texture) */
+html, body { background-color: #fdfaf5 !important; }
+/* photo behind the title: the photo, the title and the subtitle share the top of the intro; a brown shade that deepens toward
+   the bottom keeps the white text readable */
+.hsm #intro { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: 1fr auto; }
+.hsm .hsm-hero { grid-row: 1 / span 2; grid-column: 1; position: relative; margin: 0 0 var(--cds-gap-lg); border-radius: var(--cds-radius); overflow: hidden;
+  min-height: clamp(340px, 44vw, 540px); }
+.hsm .hsm-hero img { position: absolute; inset: 0; display: block; width: 100%; height: 100%; object-fit: cover; object-position: 50% 30%; }
+.hsm .hsm-hero::after { content: ""; position: absolute; inset: 0;
+  background: linear-gradient(to top, rgba(70, 22, 2, .92) 0%, rgba(90, 30, 3, .72) 38%, rgba(102, 37, 6, .28) 72%, rgba(102, 37, 6, .08) 100%); }
+.hsm #intro h1.hsm-title { grid-row: 1; grid-column: 1; align-self: end; position: relative; z-index: 1; color: #fff;
+  margin: 0 clamp(16px, 3.2vw, 44px) var(--cds-gap-md); text-shadow: 0 2px 14px rgba(40, 12, 0, .45); }
+.hsm #intro p.hsm-subtitle { grid-row: 2; grid-column: 1; align-self: end; position: relative; z-index: 1; color: #fff; border-top-color: rgba(255, 255, 255, .85);
+  margin: 0 clamp(16px, 3.2vw, 44px) calc(var(--cds-gap-lg) + clamp(18px, 2.6vw, 34px)); font-size: clamp(.6rem, 2.55vw, 1.1rem); }
+/* full photo with a dark brown fade at the bottom behind the white title and subtitle */
+.hsm .hsm-hero { min-height: clamp(390px, 49vw, 590px); isolation: isolate; }
+.hsm .hsm-hero img { filter: sepia(.14) saturate(.92) brightness(1.04) contrast(.96); }
+.hsm .hsm-hero::after { content: ""; position: absolute; inset: 0; z-index: 1; height: auto;
+  background: linear-gradient(to top, rgba(50, 16, 2, .88) 0%, rgba(60, 20, 3, .55) 34%, rgba(60, 20, 3, 0) 62%); }
+.hsm #intro h1.hsm-title { font-size: clamp(2.4rem, 5.6vw, 4.4rem); text-shadow: 0 2px 18px rgba(30, 8, 0, .5); }
+@media (max-width: 520px) {
+  .hsm .hsm-hero { min-height: 450px; }
+  .hsm #intro h1.hsm-title { font-size: clamp(2.3rem, 10.5vw, 2.9rem); }
+  .hsm .hsm-hero::after { background: linear-gradient(to top, rgba(50, 16, 2, .9) 0%, rgba(60, 20, 3, .62) 42%, rgba(60, 20, 3, 0) 72%); }
+}
+.hsm #intro p.hsm-subtitle { margin-bottom: calc(var(--cds-gap-lg) + clamp(14px, 2vw, 24px)); }
+/* "Jump to a section": small brown label, centered, with a rule on each side */
+.hsm .hsm-jump-label { display: flex; align-items: center; gap: var(--cds-gap-md); margin: var(--cds-gap-lg) 0 0; max-width: none;
+  font-family: var(--hsm-head); font-size: var(--cds-font-size-caption); font-weight: var(--cds-font-weight-medium); letter-spacing: .08em; text-transform: uppercase; color: #7a2a03; }
+.hsm .hsm-jump-label::before, .hsm .hsm-jump-label::after { content: ""; flex: 1; border-top: 1px solid #d9bfa5; }
+.hsm #intro .hsm-jump-label + .hsm-jump { margin-top: var(--cds-gap-sm); }
+/* chart and map titles: a short line above each one */
+.hsm .hsm-chart-title { margin: var(--cds-gap-md) 0 0; font-family: var(--hsm-head); font-size: .95rem; font-weight: 600; color: #3b2a20; letter-spacing: .01em; max-width: none; }
+/* banner headlines and body text run the full width of the page */
+.hsm .hsm-chapter .hsm-banner h2 { max-width: none; }
+.hsm .hsm-chapter p, .hsm .hsm-intro, .hsm .hsm-lede, .hsm .hsm-sub, .hsm .hsm-chapter > .hsm-note { max-width: none; }
+/* type scale a step larger: body text, then chart titles, then subheads, then banner headlines */
+.hsm { font-size: clamp(1.08rem, 1rem + .35vw, 1.24rem); }
+.hsm .hsm-chapter > h2, .hsm .hsm-chapter > .hsm-h3 { font-size: clamp(1.5rem, 1.3rem + .6vw, 1.75rem); line-height: 1.22; }
+.hsm .hsm-chart-title { font-size: clamp(1.15rem, 1.05rem + .35vw, 1.32rem); }
+.hsm .hsm-chart-sub { margin: 4px 0 var(--cds-gap-xs); font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); max-width: none; }
+/* the longer subtitle stays on one line on wide screens and wraps onto two on tablets and phones */
+@media (max-width: 860px) { .hsm #intro p.hsm-subtitle { white-space: normal; width: auto; max-width: 30ch; font-size: clamp(.85rem, 2.4vw, 1.05rem); line-height: 1.35; } }
+/* map legends: room for the "no Head Start site" key beside the color bar */
+.hsm .hsm-legend { max-width: 480px; }
+/* sites map swipe comparison */
+.hsm .hsm-cmp[aria-pressed="true"] { background: #993404; color: #fff; border-color: #993404; }
+.hsm .hsm-cmp-lab { align-self: center; margin: 0 2px 0 var(--cds-gap-sm); }
+.hsm .hsm-swipe { position: absolute; top: 0; bottom: 0; width: 0; border-left: 2px solid #7a2a03; z-index: 3; cursor: ew-resize; touch-action: none; }
+.hsm .hsm-swipe::before { content: ""; position: absolute; top: 0; bottom: 0; left: -14px; width: 28px; }
+.hsm .hsm-swipe .knob { position: absolute; top: 50%; left: 0; transform: translate(-50%, -50%); background: #7a2a03; color: #fff; border-radius: 999px;
+  padding: 4px 9px; font: 600 11px var(--hsm-head); white-space: nowrap; box-shadow: var(--cds-shadow-popover); }
+.hsm .hsm-swipe:focus-visible .knob { outline: 2px solid #fe9929; outline-offset: 2px; }
+.hsm .hsm-swipe-row { display: flex; justify-content: space-between; gap: var(--cds-gap-md); margin-top: 6px;
+  font-family: var(--hsm-head); font-size: var(--cds-font-size-caption); font-weight: 600; color: #7a2a03; }
+/* sites map: county borders that catch the pointer, and a timeline of the five location files */
+.hsm .hsm-sitecanvas { pointer-events: none; }
+.hsm .hsm-sitemap .hsm-ctyline { fill: transparent; stroke: #e7dccd; stroke-width: 0.35; vector-effect: non-scaling-stroke; }
+.hsm .hsm-sitemap .hsm-ctyline.hot { stroke: #7a2a03; stroke-width: 1.2; }
+.hsm .hsm-sm[aria-pressed="true"] { background: #993404; color: #fff; border-color: #993404; }
+.hsm .hsm-tl-sites { position: relative; height: 62px; margin: 4px 14px 10px; }
+.hsm .hsm-tl-line { position: absolute; left: 0; right: 0; top: 30px; border-top: 2px solid #d9c6ab; }
+.hsm .hsm-tl-gap { position: absolute; top: 25px; height: 10px; border-top: 2px dashed #b9a487; text-align: center; }
+.hsm .hsm-tl-gap span { position: relative; top: -10px; padding: 0 5px; background: #fdfaf5; font: 11px var(--hsm-head); color: var(--cds-text-secondary); white-space: nowrap; }
+.hsm .hsm-tl-yr { position: absolute; top: 34px; transform: translateX(-50%); font: 10px var(--hsm-head); color: #b9a487; }
+.hsm .hsm-tl-pt { position: absolute; top: 30px; transform: translate(-50%, -50%); width: 20px; height: 20px; padding: 0; border: 0; background: none; cursor: pointer; }
+.hsm .hsm-tl-pt .dot { position: absolute; left: 2px; top: 2px; width: 16px; height: 16px; border-radius: 50%; background: #fffaf3; border: 2px solid #993404; box-sizing: border-box; }
+.hsm .hsm-tl-pt[aria-pressed="true"] .dot { background: #993404; box-shadow: 0 0 0 3px rgba(153, 52, 4, .2); }
+.hsm .hsm-tl-pt .lab { position: absolute; left: 50%; transform: translateX(-50%); white-space: nowrap; font: 600 12px var(--hsm-head); color: #7a2a03; }
+.hsm .hsm-tl-pt.up .lab { bottom: 21px; }
+.hsm .hsm-tl-pt.dn .lab { top: 22px; }
+.hsm .hsm-tl-pt:hover .dot, .hsm .hsm-tl-pt:focus-visible .dot { box-shadow: 0 0 0 4px rgba(254, 153, 41, .45); }
+.hsm .hsm-tl-pt:focus-visible { outline: none; }
+.hsm .hsm-spikekey { display: inline-flex; align-items: center; gap: 4px; }
+@media (max-width: 520px) { .hsm .hsm-tl-pt .lab { font-size: 10.5px; } .hsm .hsm-tl-gap span { display: none; } }
+.hsm .hsm-sc[aria-pressed="true"], .hsm .hsm-sg[aria-pressed="true"] { background: #993404; color: #fff; border-color: #993404; }
+#slotchg-map { margin-top: var(--cds-gap-sm); }
+/* callout header bands in the serif, like the subheads */
+.hsm .hsm-callout > p:first-child { font-family: var(--hsm-body) !important; font-size: 1.15rem; letter-spacing: 0; }
+/* section headlines and chart subheads run the full width of the page (body text keeps its reading width) */
+.hsm .hsm-chapter > h2, .hsm .hsm-chapter > .hsm-h3 { max-width: none; }
+/* the page's columns fit the screen on phones (a long dropdown option or table no longer widens the whole page) */
+.hsm { grid-template-columns: minmax(0, 1fr); }
+.hsm > *, .hsm-chapter > * { min-width: 0; }
+.hsm select, .hsm .hsm-place { max-width: 100%; min-width: 0; }
+.hsm .hsm-controls label { max-width: 100%; min-width: 0; }
+/* banner headlines in regular weight; the banners' big numbers in the serif */
+.hsm .hsm-chapter .hsm-banner h2 { font-weight: 400 !important; }
+.hsm .hsm-banner .hsm-fact .v { font-family: var(--hsm-body) !important; }
+</style>
+
+<div class="hsm">
+  <header id="intro">
+    <figure class="hsm-hero"><img src="img/head-start-hero.jpg" alt="Preschoolers look at toy insects through magnifying glasses while their teacher watches"></figure>
+    <h1 class="hsm-title">Stretched Thin:<br>A Decade of Head Start</h1>
+    <p class="hsm-subtitle">A data portrait of access, enrollment, and staffing: 2016–2026</p>
+    <p class="hsm-jump-label" aria-hidden="true">Jump to a section</p>
+    <nav class="hsm-jump" aria-label="Jump to a section">
+      <a class="hsm-jump-card" href="#today"><span class="k">Head Start today</span><span class="t">Who Head Start serves, and where</span></a>
+      <a class="hsm-jump-card" href="#capacity"><span class="k">Limited access</span><span class="t">Fewer funded seats, and the pressure to stay fully enrolled</span></a>
+      <a class="hsm-jump-card" href="#funding"><span class="k">Funding</span><span class="t">Flat budgets and where each dollar goes</span></a>
+      <a class="hsm-jump-card" href="#workforce"><span class="k">A workforce under strain</span><span class="t">Vacancies, turnover, and pay</span></a>
+      <a class="hsm-jump-card" href="#explore-intro"><span class="k">Explore your community</span><span class="t">Look up any county, state, or congressional district</span></a>
+    </nav>
+    <p class="hsm-lede">Head Start programs support children from birth to age 5 through services that support early learning and development, health, and family well-being, at no cost to the family. Run by local organizations that shape each program around their community's needs, Head Start programs serve children and families in nearly every corner of the country, from big city centers to remote villages.<span class="hsm-fn" tabindex="0"><sup>1</sup><span class="hsm-fn-pop" role="note">Office of Head Start, <a href="https://headstart.gov/programs/article/head-start-approach">"The Head Start Approach"</a>.</span></span></p>
+    <p class="hsm-intro">Head Start's comprehensive model works. Rigorous studies find that children who participate show gains in cognitive and language development and are more likely to finish high school and go to college.<span class="hsm-fn" tabindex="0"><sup>1</sup><span class="hsm-fn-pop" role="note">Office of Head Start, <a href="https://headstart.gov/programs/article/head-start-approach">"The Head Start Approach"</a>.</span></span> Parents who participate show more positive interactions with their children and fewer symptoms of depression,<span class="hsm-fn" tabindex="0"><sup>3</sup><span class="hsm-fn-pop" role="note">ZERO TO THREE, <a href="https://www.zerotothree.org/resource/early-head-start-works/">"Early Head Start Works"</a>, summarizing the federal Early Head Start Research and Evaluation Project, a random-assignment study of 3,000+ families.</span></span> and families experience fewer interactions with the child welfare system.<span class="hsm-fn" tabindex="0"><sup>1</sup><span class="hsm-fn-pop" role="note">Office of Head Start, <a href="https://headstart.gov/programs/article/head-start-approach">"The Head Start Approach"</a>.</span></span></p>
+    <p class="hsm-intro">Yet the program's reach has been limited by flat funding,<span class="hsm-fn" tabindex="0"><sup>4</sup><span class="hsm-fn-pop" role="note">First Five Years Fund, <a href="https://www.ffyf.org/?p=67021">"State of Play: Appropriations"</a> (2026).</span></span> and since January 2025, repeated attacks from the Trump administration have threatened the stability of programs that families and communities depend on.<span class="hsm-fn" tabindex="0"><sup>5</sup><span class="hsm-fn-pop" role="note">National Women's Law Center, <a href="https://nwlc.org/wp-content/uploads/2026/05/Sept-2026-The-Trump.pdf">Head Start attacks timeline</a> (Sept 2026).</span></span></p>
+    <details class="hsm-timeline" id="timeline">
+      <summary>
+        <span class="hsm-tl-title">Head Start history at a glance</span>
+      </summary>
+      <ol>
+        <li><span class="t">1965</span><span class="d">Head Start launches as part of the War on Poverty. It has since served about 40 million children and their families.<span class="hsm-fn" tabindex="0"><sup>1</sup><span class="hsm-fn-pop" role="note">Office of Head Start, <a href="https://headstart.gov/programs/article/head-start-approach">"The Head Start Approach"</a>.</span></span></span></li>
+        <li><span class="t">1975</span><span class="d">The first Head Start Program Performance Standards are published, setting federal quality rules for every program.</span></li>
+        <li><span class="t">1994–95</span><span class="d">The 1994 reauthorization creates Early Head Start for pregnant women, infants, and toddlers in families with low incomes; the first grants are awarded in September 1995. It is still the only federal program focused on early education for babies and toddlers.<span class="hsm-fn" tabindex="0"><sup>6</sup><span class="hsm-fn-pop" role="note">ZERO TO THREE, <a href="https://www.zerotothree.org/resource/early-head-start-a-critical-support-for-infants-toddlers-and-families/">"Early Head Start: A Critical Support for Infants, Toddlers, and Families"</a> (2025).</span></span></span></li>
+        <li><span class="t">1998</span><span class="d">Reauthorization expands support for full-day, full-year services and raises credential requirements for teachers.</span></li>
+        <li><span class="t">Oct 2024</span><span class="d">A final rule requires programs to raise staff pay toward public-school levels and add benefits such as health insurance and paid leave.<span class="hsm-fn" tabindex="0"><sup>5</sup><span class="hsm-fn-pop" role="note">National Women's Law Center, <a href="https://nwlc.org/wp-content/uploads/2026/05/Sept-2026-The-Trump.pdf">Head Start attacks timeline</a> (Sept 2026).</span></span></span></li>
+        <li class="k-attack"><span class="t">Jan 2025</span><span class="d">A White House funding freeze briefly cuts programs off from federal grant money. A court blocks it and it is rescinded within days.<span class="hsm-fn" tabindex="0"><sup>5</sup><span class="hsm-fn-pop" role="note">National Women's Law Center, <a href="https://nwlc.org/wp-content/uploads/2026/05/Sept-2026-The-Trump.pdf">Head Start attacks timeline</a> (Sept 2026).</span></span></span></li>
+        <li class="k-attack"><span class="t">Mar–Apr 2025</span><span class="d">Grantees are told they will lose funding for diversity, equity, and inclusion activities. HHS fires Office of Head Start staff and closes 5 of its 10 regional offices, which collectively served 22 states. A leaked budget proposes eliminating Head Start. The proposal is dropped after public outcry.<span class="hsm-fn" tabindex="0"><sup>5</sup><span class="hsm-fn-pop" role="note">National Women's Law Center, <a href="https://nwlc.org/wp-content/uploads/2026/05/Sept-2026-The-Trump.pdf">Head Start attacks timeline</a> (Sept 2026).</span></span></span></li>
+        <li class="k-attack"><span class="t">Jul 2025</span><span class="d">HHS reinterprets federal benefit rules to bar some immigrant families from Head Start. A judge blocks it nationwide in September.<span class="hsm-fn" tabindex="0"><sup>5</sup><span class="hsm-fn-pop" role="note">National Women's Law Center, <a href="https://nwlc.org/wp-content/uploads/2026/05/Sept-2026-The-Trump.pdf">Head Start attacks timeline</a> (Sept 2026).</span></span></span></li>
+        <li class="k-attack"><span class="t">Oct–Nov 2025</span><span class="d">A 43-day government shutdown delays grant payments, and some programs temporarily close.<span class="hsm-fn" tabindex="0"><sup>5</sup><span class="hsm-fn-pop" role="note">National Women's Law Center, <a href="https://nwlc.org/wp-content/uploads/2026/05/Sept-2026-The-Trump.pdf">Head Start attacks timeline</a> (Sept 2026).</span></span></span></li>
+        <li><span class="t">Jan 2026</span><span class="d">Congress keeps Head Start funding essentially flat for FY2026, at about $12.3 billion, even as costs rise.<span class="hsm-fn" tabindex="0"><sup>4</sup><span class="hsm-fn-pop" role="note">First Five Years Fund, <a href="https://www.ffyf.org/?p=67021">"State of Play: Appropriations"</a> (2026).</span></span></span></li>
+        <li><span class="t">Jan 2026</span><span class="d">A federal judge blocks the DEI ban, the regional office closures, and the firings.<span class="hsm-fn" tabindex="0"><sup>5</sup><span class="hsm-fn-pop" role="note">National Women's Law Center, <a href="https://nwlc.org/wp-content/uploads/2026/05/Sept-2026-The-Trump.pdf">Head Start attacks timeline</a> (Sept 2026).</span></span></span></li>
+        <li class="k-rule"><span class="t">May 2026</span><span class="d">A proposed rule (NPRM) would repeal the 2024 pay and benefit requirements.<span class="hsm-fn" tabindex="0"><sup>7</sup><span class="hsm-fn-pop" role="note">First Five Years Fund, <a href="https://www.ffyf.org/2026/08/06/state-of-play-nprm/">"State of Play: 2026 Head Start and Child Care NPRMs"</a>.</span></span></span></li>
+        <li class="k-rule"><span class="t">Aug 2026</span><span class="d">A second proposed rule, would strip requirements for teacher-child ratios and class sizes, minimum hours, and vision, hearing, and developmental screenings, weaken protections for children with disabilities, and cut the cap on administrative costs from 15% to 5%.<span class="hsm-fn" tabindex="0"><sup>7</sup><span class="hsm-fn-pop" role="note">First Five Years Fund, <a href="https://www.ffyf.org/2026/08/06/state-of-play-nprm/">"State of Play: 2026 Head Start and Child Care NPRMs"</a>; National Women's Law Center, <a href="https://nwlc.org/wp-content/uploads/2026/05/Sept-2026-The-Trump.pdf">Head Start attacks timeline</a>.</span></span></span></li>
+      </ol>
+    </details>
+  </header>
+
+
+  <section class="hsm-chapter" id="today">
+    <div class="hsm-banner" id="today-banner">
+    <p class="hsm-kicker">Head Start today</p>
+    <h2>Head Start serves families in nearly every community</h2>
+    <div class="hsm-facts" id="today-served">
+      <div class="hsm-fact"><div class="v" data-draw="val" data-fmt="int" data-source="serving_now" data-field="children_served" data-where="group=hs">—</div><div class="l">children in Head Start preschool, 2026</div></div>
+      <div class="hsm-fact"><div class="v" data-draw="val" data-fmt="int" data-source="serving_now" data-field="children_served" data-where="group=ehs">—</div><div class="l">infants and toddlers in Early Head Start, 2026</div></div>
+      <div class="hsm-fact"><div class="v" data-draw="val" data-fmt="int" data-source="serving_now" data-field="children_served" data-where="group=migrant">—</div><div class="l">children of migrant and seasonal farmworkers, 2026</div></div>
+      <div class="hsm-fact"><div class="v" data-draw="val" data-fmt="int" data-source="serving_now" data-field="children_served" data-where="group=aian">—</div><div class="l">children in American Indian and Alaska Native programs, 2026</div></div>
+    </div>
+    </div>
+    <p>In the 2026 program year, Head Start served <b data-draw="val" data-fmt="int" data-source="serving_now" data-field="children_served" data-where="group=total">—</b> children and <b data-draw="val" data-fmt="int" data-source="serving_now" data-field="pregnant_women_served" data-where="group=total">—</b> pregnant women at <b data-draw="val" data-fmt="int" data-source="serving_now" data-field="open_sites" data-where="group=total">—</b> sites, in every state, Washington, D.C., Puerto Rico, and U.S. territories.<span class="hsm-fn" tabindex="0"><sup>2</sup><span class="hsm-fn-pop" role="note">Office of Head Start, Program Information Report (PIR) 2026 and the Head Start locator, Dec 2, 2026. See "How these numbers are built" at the bottom of the page.</span></span></p>
+    <p class="hsm-chart-title" id="site-map-title">Open Head Start service sites, by program type</p>
+    <p class="hsm-chart-sub">Data as of December 2, 2026 location snapshot</p>
+    <div class="hsm-controls"><button type="button" class="hsm-btn hsm-replay">Replay</button>
+      <div class="hsm-toggle" role="group" aria-label="What the map shows"><span class="hsm-note hsm-cmp-lab">Show:</span>
+        <button type="button" class="hsm-btn hsm-sm" data-series="dots" aria-pressed="true">Sites</button>
+        <button type="button" class="hsm-btn hsm-sm" data-series="spikes" aria-pressed="false">Funded slots</button>
+      </div></div>
+    <div class="hsm-sitemap dash-skeleton" id="site-map" data-source="geo site_history" data-draw="site-map">—</div>
+    <p class="hsm-dtrow"><span class="hsm-fn hsm-dt" tabindex="0"><span class="hsm-dt-label">Details</span><span class="hsm-fn-pop" role="note">Open sites in the Dec 2, 2026 locator. Locations are rounded to about 5 km, so no point marks a precise street address; sites that round to the same spot are drawn as one slightly larger point. Guam, American Samoa, the Northern Mariana Islands, and Palau are not displayed. The number of total children served counts every child enrolled at any point in the year (PIR 2026), including turnover, so it is larger than the number of funded seats. The map shows only sites listed Open on Dec 2, 2026; sites whose status the program has not reported are left out. Sites come from the matched site history, so a location listed under several program types counts once, and the total differs slightly from the 2026 site count above. Spikes show the funded slots each location reports in the locator, summed within about 5 km; no source reports children served at each site. Point at a county for its open sites.</span></span></p>
+    <h3 class="hsm-h3" id="served-head">Who Head Start serves by county</h3>
+    <p class="hsm-chart-title">Children and pregnant women served, by county, 2026</p>
+    <div class="hsm-toggle" role="group" aria-label="Who is counted">
+      <button type="button" class="hsm-btn hsm-st" data-series="served_all" aria-pressed="true">All children</button>
+      <button type="button" class="hsm-btn hsm-st" data-series="served_it" aria-pressed="false">Infants and toddlers</button>
+      <button type="button" class="hsm-btn hsm-st" data-series="served_pre" aria-pressed="false">Preschoolers</button>
+      <button type="button" class="hsm-btn hsm-st" data-series="served_pregnant" aria-pressed="false">Pregnant women</button>
+    </div>
+    <div class="hsm-map hsm-servedmap dash-skeleton" id="served-map" data-source="county_served geo counties" data-draw="served-map">—</div>
+    <p class="hsm-dtrow"><span class="hsm-fn hsm-dt" tabindex="0"><span class="hsm-dt-label">Details</span><span class="hsm-fn-pop" role="note">Children and pregnant women enrolled at any point in program year 2026 (PIR), placed in counties through each program's own sites in proportion to their funded slots. Darker counties served more (log scale). Grey counties have no Head Start site; families there may be served from a neighboring county or by home visitors. Point at a county for all four counts.</span></span></p>
+    <h3 class="hsm-h3" id="ruca-served-head">Head Start plays a unique role in rural and small-town America</h3>
+    <p>Relative to their size, rural and small-town communities lean on Head Start more than cities do. Rural and small-town counties are home to <b data-draw="val" data-fmt="pct" data-source="ruca_served" data-field="share_population" data-where="group=Rural %26 small town">—</b> of U.S. residents, yet <b data-draw="val" data-fmt="pct" data-source="ruca_served" data-field="share_all" data-where="group=Rural %26 small town">—</b> of the children Head Start serves live there, nearly twice their share of the population. Metropolitan and micropolitan counties, home to <b data-draw="val" data-fmt="pct" data-source="ruca_served" data-field="share_population" data-where="group=Metropolitan %26 micropolitan">—</b> of residents, account for <b data-draw="val" data-fmt="pct" data-source="ruca_served" data-field="share_all" data-where="group=Metropolitan %26 micropolitan">—</b> of children served. Where child care is scarce, Head Start is often one of the only options: it supplies about a fifth of all child care slots in rural areas.<span class="hsm-fn" tabindex="0"><sup>9</sup><span class="hsm-fn-pop" role="note">Center for American Progress, <a href="https://www.americanprogress.org/article/5-things-to-know-about-head-start/">"5 Things To Know About Head Start"</a> (2025), citing a 2018 analysis.</span></span> </p>
+    <p class="hsm-chart-title">Share of children served vs. share of U.S. residents, by county type, 2026</p>
+    <div class="hsm-chart" id="chart-ruca-served" data-source="ruca_served" data-draw="ch-ruca-served"></div>
+    <p class="hsm-dtrow"><span class="hsm-fn hsm-dt" tabindex="0"><span class="hsm-dt-label">Details</span><span class="hsm-fn-pop" role="note">County types from USDA ERS 2020 Rural-Urban Commuting Area codes: a county takes the type where most of its residents live. Metropolitan and micropolitan (large-town) counties are grouped together, as are small-town and rural counties. Point at a row for counts. Shares cover the 97% of children served who could be placed in a county through their program's sites.</span></span></p>
+    <h3 class="hsm-h3" id="elig-head">Head Start serves the families with the fewest options</h3>
+    <p>In 2026, <b data-draw="val" data-fmt="pct" data-source="eligibility" data-field="share" data-where="key=public_assistance">—</b> of enrollees qualified because their family received public assistance, most often SNAP, and <b data-draw="val" data-fmt="pct" data-source="eligibility" data-field="share" data-where="key=income_below_100fpl">—</b> because their family's income was below the federal poverty line. Another <b data-draw="val" data-fmt="pct" data-source="eligibility" data-field="share" data-where="key=homeless">—</b> were experiencing homelessness and <b data-draw="val" data-fmt="pct" data-source="eligibility" data-field="share" data-where="key=foster_care">—</b> were in foster care.</p>
+    <p class="hsm-chart-title">Children enrolled in Head Start by primary type of eligibility, 2026</p>
+    <div class="hsm-chart" id="chart-elig" data-source="eligibility" data-draw="ch-elig"></div>
+    <p class="hsm-dtrow"><span class="hsm-fn hsm-dt" tabindex="0"><span class="hsm-dt-label">Details</span><span class="hsm-fn-pop" role="note">Each child or pregnant woman enrolled in program year 2026 is counted once, under the primary way they qualified (PIR). Point at a bar for counts; the public assistance bar breaks out SNAP, TANF, and SSI. Programs report a single category per enrollee, and the mix shifted toward public assistance after 2022, so these shares are a 2026 snapshot rather than a trend.</span></span></p>
+    <h3 class="hsm-h3" id="served-race-head">Most children in Head Start are Hispanic or Black, and that has stayed the same over the past decade</h3>
+    <p>In 2026, <b data-draw="val" data-fmt="pct" data-source="nation" data-field="served_hispanic" data-where="pir_year=2026">—</b> of children served were Hispanic, <b data-draw="val" data-fmt="pct" data-source="nation" data-field="served_black" data-where="pir_year=2026">—</b> were Black, <b data-draw="val" data-fmt="pct" data-source="nation" data-field="served_white" data-where="pir_year=2026">—</b> were white and <b data-draw="val" data-fmt="pct" data-source="nation" data-field="served_aian" data-where="pir_year=2026">—</b> were American Indian or Alaska Native, close to the same rate in 2016.</p>
+    <p class="hsm-chart-title">Children enrolled in Head Start by race/ethnicity, FY2026</p>
+    <div class="hsm-chart" id="chart-served" data-source="nation" data-draw="ch-served"></div>
+    <p class="hsm-dtrow"><span class="hsm-fn hsm-dt" tabindex="0"><span class="hsm-dt-label">Details</span><span class="hsm-fn-pop" role="note">Children served at any time during the program year, PIR "bridged" categories that are defined the same way every year: Hispanic of any race, then non-Hispanic single races. Click a program in the explorer below to see who it serves.</span></span></p>
+  </section>
+
+  <section class="hsm-chapter" id="capacity">
+    <div class="hsm-banner" id="capacity-banner">
+    <p class="hsm-kicker">Limited access</p>
+    <h2>Funded enrollment has declined over the past decade</h2>
+    <div class="hsm-facts" id="capacity-facts">
+      <div class="hsm-fact"><div class="v" data-draw="val" data-fmt="int" data-source="nation" data-field="child_slots" data-where="pir_year=2026">—</div><div class="l">funded child slots, 2026</div></div>
+      <div class="hsm-fact"><div class="v hsm-down" data-draw="val" data-fmt="int" data-source="slot_drop" data-field="fewer_slots" data-row="0">—</div><div class="l">fewer slots than in 2016, a <span data-draw="val" data-fmt="pct" data-source="slot_drop" data-field="fewer_share" data-row="0">—</span> drop</div></div>
+      <div class="hsm-fact"><div class="v" data-draw="val" data-fmt="pct" data-source="nation" data-field="share_slots_below_97" data-where="pir_year=2026">—</div><div class="l">of slots in programs below the 97% enrollment standard, 2026</div></div>
+      <div class="hsm-fact"><div class="v" data-draw="val" data-fmt="pct" data-source="nation" data-field="enroll_rate" data-where="pir_year=2026">—</div><div class="l">year-end enrollment rate, 2026</div></div>
+    </div>
+    <p class="hsm-dtrow"><span class="hsm-fn hsm-dt" tabindex="0"><span class="hsm-dt-label" style="color:#fff">Details</span><span class="hsm-fn-pop" role="note">Year-end enrollment rate = children enrolled during the program year minus those who left and did not return, divided by funded child slots, pooled across all programs nationally (not an average of program rates). Each program counts as at most 100% full. It approximates how full slots were at year end; the Office of Head Start's monthly enrollment reports are not public. In 2026 it was <span data-draw="val" data-fmt="pct" data-source="nation" data-field="enroll_rate_pre" data-where="pir_year=2026">—</span> for preschool programs and <span data-draw="val" data-fmt="pct" data-source="nation" data-field="enroll_rate_it" data-where="pir_year=2026">—</span> for infant-toddler programs.</span></span></p>
+    </div>
+    <p>Over the past decade, federal Head Start funding has stayed roughly flat after inflation while the cost of running programs has climbed. Programs have struggled to offer wages that compete with public schools and other local employers, and many have cut or converted seats to raise staff pay within the same budget. Many programs also fall short of full enrollment, not for lack of families who need them but because of barriers such as staff positions that go unfilled for months. Under federal rules, programs that stay below full enrollment can lose funded seats, deepening the losses.</p>
+  </section>
+
+  <section class="hsm-chapter" id="shrinking">
+    <h2>Head Start serves fewer preschool children today than it did 10 years ago, but access has grown for infants and toddlers</h2>
+    <p>Preschool funded slots fell from <b data-draw="val" data-fmt="int" data-source="nation" data-field="slots_pre" data-where="pir_year=2016">—</b> to <b data-draw="val" data-fmt="int" data-source="nation" data-field="slots_pre" data-where="pir_year=2026">—</b> over the past decade, while Early Head Start slots for infants and toddlers grew from <b data-draw="val" data-fmt="int" data-source="nation" data-field="slots_it" data-where="pir_year=2016">—</b> to <b data-draw="val" data-fmt="int" data-source="nation" data-field="slots_it" data-where="pir_year=2026">—</b>. Part of that shift has been deliberate as programs have adapted to enrollment and staffing challenges. Programs can request to convert preschool slots into Early Head Start slots, or to reduce their funded enrollment so they can pay staff more, through a "change in scope."</p>
+    <p class="hsm-chart-title">Funded child slots, preschool and infant-toddler, 2016–2026</p>
+    <div class="hsm-chart" id="chart-slots" data-source="nation" data-draw="ch-slots"></div>
+    <p class="hsm-dtrow"><span class="hsm-fn hsm-dt" tabindex="0"><span class="hsm-dt-label">Details</span><span class="hsm-fn-pop" role="note">Funded child slots summed over the counties each program serves (PIR; non-federal slots included, slots for pregnant women excluded). No PIR was collected for 2020.</span></span></p>
+    <p class="hsm-chart-title">Change in funded child slots, 2016 to 2026</p>
+    <div class="hsm-toggle" role="group" aria-label="Which slots">
+      <button type="button" class="hsm-btn hsm-sc" data-series="all" aria-pressed="true">All child slots</button>
+      <button type="button" class="hsm-btn hsm-sc" data-series="it" aria-pressed="false">Infants and toddlers</button>
+      <button type="button" class="hsm-btn hsm-sc" data-series="pre" aria-pressed="false">Preschool</button>
+    </div>
+    <div class="hsm-toggle" role="group" aria-label="Geography">
+      <button type="button" class="hsm-btn hsm-sg" data-series="state" aria-pressed="true">By state</button>
+      <button type="button" class="hsm-btn hsm-sg" data-series="county" aria-pressed="false">By county</button>
+      <button type="button" class="hsm-btn hsm-sg" data-series="cd" aria-pressed="false">By congressional district</button>
+    </div>
+    <div class="hsm-map hsm-servedmap dash-skeleton" id="slotchg-map" data-source="geo units_geo counties units" data-draw="slotchg-map">—</div>
+    <p class="hsm-dtrow"><span class="hsm-fn hsm-dt" tabindex="0"><span class="hsm-dt-label">Details</span><span class="hsm-fn-pop" role="note">Funded child slots from each program's PIR (federal and non-federal; slots for pregnant women excluded), placed in counties, states, and districts through each program's own sites, 2016 compared with 2026. Infant and toddler slots are Early Head Start slots, including Migrant and American Indian and Alaska Native Early Head Start; preschool slots are Head Start slots. Places with none of these slots in 2016 but some in 2026 are shaded as new. Hatched places had none in either year. Point at a place for its slot counts.</span></span></p>
+    <aside class="hsm-story">
+      <p class="hsm-story-k">COMMUNITY EXAMPLE · Brooklyn (Kings County), New York</p>
+      <h3>Fewer funded seats, and fewer sites</h3>
+      <p>Brooklyn's programs ended 2026 <b data-draw="val" data-fmt="pct" data-source="counties" data-field="fill_rate_2026" data-where="county_fips=36047">—</b> enrolled, a little above the national rate. Yet funded slots fell from <b data-draw="val" data-fmt="int" data-source="counties" data-field="child_slots_2016" data-where="county_fips=36047">—</b> in 2016 to <b data-draw="val" data-fmt="int" data-source="counties" data-field="child_slots_2026" data-where="county_fips=36047">—</b>, and <b data-draw="val" data-fmt="int" data-source="counties" data-field="closures_since_2024" data-where="county_fips=36047">—</b> of the <b data-draw="val" data-fmt="int" data-source="counties" data-field="sites_sep_2024" data-where="county_fips=36047">—</b> sites listed in September 2024 have since closed. Here the losses come from consolidation and fewer funded seats. </p>
+      <button type="button" class="hsm-btn hsm-go" data-fips="36047">See it on the map</button>
+    </aside>
+  </section>
+
+  <section class="hsm-chapter" id="ages">
+    <h2>Access grew slightly for babies and dipped lower for preschoolers</h2>
+    <p>There were <b data-draw="val" data-fmt="num1" data-source="nation" data-field="it_per100_poor" data-where="pir_year=2016">—</b> Early Head Start slots for every 100 infants and toddlers in poverty in 2016 and <b data-draw="val" data-fmt="num1" data-source="nation" data-field="it_per100_poor" data-where="pir_year=2026">—</b> in 2026. Preschool slots per 100 three- and four-year-olds in poverty declined from <b data-draw="val" data-fmt="num1" data-source="nation" data-field="pre_per100_poor" data-where="pir_year=2016">—</b> to <b data-draw="val" data-fmt="num1" data-source="nation" data-field="pre_per100_poor" data-where="pir_year=2026">—</b>. Enrollment challenges remained for both age groups: in 2026, programs filled <b data-draw="val" data-fmt="pct" data-source="nation" data-field="enroll_rate_it" data-where="pir_year=2026">—</b> of funded slots for infants and toddlers and <b data-draw="val" data-fmt="pct" data-source="nation" data-field="enroll_rate_pre" data-where="pir_year=2026">—</b> for preschool.</p>
+    <p class="hsm-chart-title">Funded slots per 100 children in poverty, by age group, 2016–2026</p>
+    <div class="hsm-chart" id="chart-ages" data-source="nation" data-draw="ch-ages"></div>
+    <p class="hsm-dtrow"><span class="hsm-fn hsm-dt" tabindex="0"><span class="hsm-dt-label">Details</span><span class="hsm-fn-pop" role="note">Children in poverty by age are estimated as the county's children of that age × its under-6 poverty rate (ACS 5-year), because ACS reports poverty for all children under 6 together. Slots also serve some children above the poverty line.</span></span></p>
+  </section>
+
+  <section class="hsm-chapter" id="communities">
+    <h2>Rural and shrinking communities lost the most seats</h2>
+    <p>Of every 100 Head Start seats rural counties had in 2016, only <b data-draw="val" data-fmt="left100" data-source="community" data-field="slot_change_pct" data-where="dimension=rurality&amp;group=Rural">—</b> were still funded in 2026, compared with <b data-draw="val" data-fmt="left100" data-source="community" data-field="slot_change_pct" data-where="dimension=rurality&amp;group=Metropolitan">—</b> in metropolitan counties. Rural programs also had the lowest enrollment rate in 2026 (<b data-draw="val" data-fmt="pct" data-source="community" data-field="enroll_rate_2026" data-where="dimension=rurality&amp;group=Rural">—</b>, against <b data-draw="val" data-fmt="pct" data-source="community" data-field="enroll_rate_2026" data-where="dimension=rurality&amp;group=Metropolitan">—</b>). Losses were also steeper in communities that had declines in the population of young children: counties where the number of children under 5 fell by 15% or more kept <b data-draw="val" data-fmt="left100" data-source="community" data-field="slot_change_pct" data-where="dimension=child_change&amp;group=Down 15%25+">—</b> of every 100 seats, while counties where it grew kept <b data-draw="val" data-fmt="left100" data-source="community" data-field="slot_change_pct" data-where="dimension=child_change&amp;group=Up 5%25+">—</b>.</p>
+    <p class="hsm-chart-title">Of every 100 Head Start seats in 2016, how many were still funded in 2026</p>
+    <div class="hsm-chart hsm-chart-wide" id="chart-community" data-source="community" data-draw="ch-community"></div>
+    <p class="hsm-dtrow"><span class="hsm-fn hsm-dt" tabindex="0"><span class="hsm-dt-label">Details</span><span class="hsm-fn-pop" role="note">Each row shows, for every 100 funded child slots a group of counties had in 2016, how many were still funded in 2026 (summing every county in the group); each square stands for 10 of those 100. Rural-urban types are USDA ERS 2020 RUCA county types; change in children under 5 compares ACS 5-year estimates. Point at a row for slot counts, the number of counties and the 2026 enrollment rate.</span></span></p>
+    <aside class="hsm-story">
+      <p class="hsm-story-k">COMMUNITY EXAMPLE · Yukon-Koyukuk, Alaska</p>
+      <h3>Slots on paper, few children enrolled</h3>
+      <p>Tribal programs serve remote villages across this interior Alaska census area. Funded slots actually grew over the past decade to <b data-draw="val" data-fmt="int" data-source="counties" data-field="child_slots_2026" data-where="county_fips=02290">—</b>, but programs ended 2026 only <b data-draw="val" data-fmt="pct" data-source="counties" data-field="fill_rate_2026" data-where="county_fips=02290">—</b> enrolled, the lowest of any county with 200 or more slots. About a third of teachers (<b data-draw="val" data-fmt="pct" data-source="counties" data-field="teacher_turnover_2026" data-where="county_fips=02290">—</b>) left during the year, <b data-draw="val" data-fmt="int" data-source="counties" data-field="closures_since_2024" data-where="county_fips=02290">—</b> of <b data-draw="val" data-fmt="int" data-source="counties" data-field="sites_sep_2024" data-where="county_fips=02290">—</b> sites have closed since September 2024, and <b data-draw="val" data-fmt="pct" data-source="counties" data-field="pct_under6_lt100_2024" data-where="county_fips=02290">—</b> of young children live below the federal poverty threshold.</p>
+      <button type="button" class="hsm-btn hsm-go" data-fips="02290">See it on the map</button>
+    </aside>
+  </section>
+
+  <section class="hsm-chapter" id="why97">
+    <h2>Programs that fall short of full enrollment risk losing funded seats</h2>
+    <div class="hsm-callout">
+      <p style="margin:0">Federal rules set a high bar for enrollment:<span class="hsm-fn" tabindex="0"><sup>8</sup><span class="hsm-fn-pop" role="note">Head Start Act secs. 642(g) and 641A(h); 45 CFR 1302.15(a); Office of Head Start, <a href="https://headstart.gov/policy/pi/acf-pi-hs-18-04">ACF-PI-HS-18-04</a>.</span></span></p>
+      <p style="margin:var(--cds-gap-xs) 0 0">Under the Office of Head Start (OHS)'s Full Enrollment Initiative, every grantee must serve 100% of the children it is funded to serve and keep an active waiting list at all times. Vacancies must be filled as soon as possible, and a slot left empty for more than 30 days can no longer be counted as enrolled. Programs report enrollment to OHS every month. A program that is underenrolled for four or more consecutive months must work with its regional office on a plan to reach full enrollment. If it is still below 97% after 12 months, OHS may designate it "chronically underenrolled" and recapture, withhold, or reduce its funding and funded enrollment.<span class="hsm-fn" tabindex="0"><sup>8</sup><span class="hsm-fn-pop" role="note">Office of Head Start, <a href="https://headstart.gov/policy/pi/acf-pi-hs-18-04">"Full Enrollment Initiative," ACF-PI-HS-18-04</a> (June 5, 2018).</span></span></p>
+    </div>
+    <p>Before the pandemic, <b data-draw="val" data-fmt="pct" data-source="nation" data-field="share_slots_below_97" data-where="pir_year=2019">—</b> of slots were in programs that ended the year under 97% full (the federal threshold for underenrollment). In 2021 that rose to <b data-draw="val" data-fmt="pct" data-source="nation" data-field="share_slots_below_97" data-where="pir_year=2021">—</b>, and in 2026 it was still <b data-draw="val" data-fmt="pct" data-source="nation" data-field="share_slots_below_97" data-where="pir_year=2026">—</b>. The year-end enrollment rate was <b data-draw="val" data-fmt="pct" data-source="nation" data-field="enroll_rate" data-where="pir_year=2026">—</b> in 2026, against <b data-draw="val" data-fmt="pct" data-source="nation" data-field="enroll_rate" data-where="pir_year=2019">—</b> in 2019.</p>
+    <p class="hsm-chart-title">Enrollment rate and share of slots in programs under 97% full, 2016–2026</p>
+    <div class="hsm-chart" id="chart-97" data-source="nation" data-draw="ch-97"></div>
+    <p class="hsm-dtrow"><span class="hsm-fn hsm-dt" tabindex="0"><span class="hsm-dt-label">Details</span><span class="hsm-fn-pop" role="note">Enrollment rate = children served during the year minus those who left and did not return, ÷ funded child slots. It approximates how full programs were at year end; the Office of Head Start's monthly enrollment reports are not public.</span></span></p>
+    <aside class="hsm-story">
+      <p class="hsm-story-k">On the ground · Nueces County, Texas</p>
+      <h3>When a program loses its grant</h3>
+      <p>The local community action agency lost its Head Start grant, and Upbring (Lutheran Social Services of the South) took over in January 2025, reopening centers slowly. Funded slots fell from <b data-draw="val" data-fmt="int" data-source="counties" data-field="child_slots_2016" data-where="county_fips=48355">—</b> in 2016 to <b data-draw="val" data-fmt="int" data-source="counties" data-field="child_slots_2026" data-where="county_fips=48355">—</b>, <b data-draw="val" data-fmt="int" data-source="counties" data-field="closures_since_2024" data-where="county_fips=48355">—</b> of <b data-draw="val" data-fmt="int" data-source="counties" data-field="sites_sep_2024" data-where="county_fips=48355">—</b> sites have closed since September 2024, and the programs that remain ended 2026 <b data-draw="val" data-fmt="pct" data-source="counties" data-field="fill_rate_2026" data-where="county_fips=48355">—</b> enrolled.</p>
+      <button type="button" class="hsm-btn hsm-go" data-fips="48355">See it on the map</button>
+    </aside>
+  </section>
+
+  <section class="hsm-chapter" id="funding">
+    <div class="hsm-banner" id="funding-banner">
+    <p class="hsm-kicker">Funding</p>
+    <h2>A flat budget, stretched across fewer seats</h2>
+    <div class="hsm-facts" id="funding-facts">
+      <div class="hsm-fact"><div class="v" data-draw="val" data-fmt="bil" data-source="funding_trend" data-field="base_funding_real2025" data-where="pir_year=2026">—</div><div class="l">base federal Head Start funding, 2026</div></div>
+      <div class="hsm-fact"><div class="v" data-draw="val" data-fmt="bil" data-source="funding_trend" data-field="base_funding_real2025" data-where="pir_year=2016">—</div><div class="l">in 2016, in 2025 dollars</div></div>
+      <div class="hsm-fact"><div class="v" data-draw="val" data-fmt="money" data-source="funding_trend" data-field="funding_per_slot_real2025" data-where="pir_year=2026">—</div><div class="l">federal funding per funded slot, 2026</div></div>
+      <div class="hsm-fact"><div class="v" data-draw="val" data-fmt="money" data-source="region_funding" data-field="funding_per_slot" data-where="region=South">—</div><div class="l">per slot in Southern states, 2026</div></div>
+    </div>
+    </div>
+    <h3 class="hsm-h3" id="fps-map-head">The South, where most Black children in Head Start live, receives the least Head Start funding per slot</h3>
+    <p>Federal funding per slot is lowest across much of the South. In 2026, programs in Southern states received <b data-draw="val" data-fmt="money" data-source="region_funding" data-field="funding_per_slot" data-where="region=South">—</b> per slot, compared with <b data-draw="val" data-fmt="money" data-source="region_funding" data-field="funding_per_slot" data-where="region=Rest of U.S.">—</b> in the rest of the country. The South is also where Black children in Head Start are concentrated: Southern programs serve <b data-draw="val" data-fmt="pct" data-source="region_funding" data-field="share_of_black_children" data-where="region=South">—</b> of the Black children Head Start serves nationally, but only <b data-draw="val" data-fmt="pct" data-source="region_funding" data-field="share_of_all_children" data-where="region=South">—</b> of all its children.</p>
+    <p class="hsm-chart-title">Federal funding per slot, 2026</p>
+    <div class="hsm-toggle" role="group" aria-label="Map level">
+      <button type="button" class="hsm-btn hsm-ft" data-series="state" aria-pressed="true">By state</button>
+      <button type="button" class="hsm-btn hsm-ft" data-series="county" aria-pressed="false">By county</button>
+    </div>
+    <div class="hsm-map hsm-servedmap dash-skeleton" id="fps-map" data-source="county_funding state_funding geo counties" data-draw="fps-map">—</div>
+    <p class="hsm-dtrow"><span class="hsm-fn hsm-dt" tabindex="0"><span class="hsm-dt-label">Details</span><span class="hsm-fn-pop" role="note">State figures are total base federal funding divided by funded slots for the grantees based in each state. The South is the Census South region (16 states and D.C., Delaware to Texas); Black children are non-Hispanic Black children in PIR's bridged categories. County figures spread each grantee's funding per slot over its programs' federally funded slots, placed in counties through the programs' sites, so a county served by several grantees shows their slot-weighted average. Darker means more funding per slot; the line on the legend marks the national figure. Hatched counties have no Head Start site. Funding per slot also reflects program mix: infant and toddler slots cost more than preschool slots.</span></span></p>
+    <h3 class="hsm-h3" id="fps-trend-head">Funding per slot has risen, but mostly because Head Start is funded to serve fewer children, not because it has more money</h3>
+    <p>In 2025 dollars, federal funding per funded slot rose from <b data-draw="val" data-fmt="money" data-source="funding_trend" data-field="funding_per_slot_real2025" data-where="pir_year=2016">—</b> in 2016 to <b data-draw="val" data-fmt="money" data-source="funding_trend" data-field="funding_per_slot_real2025" data-where="pir_year=2026">—</b> in 2026. Over the same period of 10 years, total base funding barely moved after inflation, from <b data-draw="val" data-fmt="bil" data-source="funding_trend" data-field="base_funding_real2025" data-where="pir_year=2016">—</b> to <b data-draw="val" data-fmt="bil" data-source="funding_trend" data-field="base_funding_real2025" data-where="pir_year=2026">—</b>, while funded slots fell from <b data-draw="val" data-fmt="int" data-source="funding_trend" data-field="funded_slots" data-where="pir_year=2016">—</b> to <b data-draw="val" data-fmt="int" data-source="funding_trend" data-field="funded_slots" data-where="pir_year=2026">—</b>. Higher spending per slot reflects programs paying staff more and shifting toward infant and toddler seats, which cost more, within a budget that has not grown.</p>
+    <p class="hsm-chart-title">Federal funding per funded slot, 2016–2026</p>
+    <div class="hsm-chart" id="chart-fps-trend" data-source="funding_trend" data-draw="ch-fps-trend"></div>
+    <p class="hsm-dtrow"><span class="hsm-fn hsm-dt" tabindex="0"><span class="hsm-dt-label">Details</span><span class="hsm-fn-pop" role="note">Base federal Head Start obligations from USAspending (Assistance Listing 93.600), assigned to the PIR program year each grant's budget year funds, divided by PIR funded slots, summed over grantees. COVID relief money, grantees run by the national interim operator, and grantee-years outside the 1st–99th percentile of funding per slot (mostly partial grant years) are left out. 2025 dollars use the CPI-U. No PIR was collected for 2020.</span></span></p>
+    <h3 class="hsm-h3" id="fps-mix-head">Infant and toddler slots cost far more than preschool slots</h3>
+    <p>What kind of services a program offers matters as much as where it is. In 2026, a program with only preschool slots received about <b data-draw="val" data-fmt="money" data-source="funding_mix" data-field="per_slot_preschool" data-where="pir_year=2026">—</b> per slot, while a program with only infant and toddler slots received about <b data-draw="val" data-fmt="money" data-source="funding_mix" data-field="per_slot_infant_toddler" data-where="pir_year=2026">—</b>, roughly <b data-draw="val" data-fmt="num1" data-source="funding_mix" data-field="ratio" data-where="pir_year=2026">—</b> times as much.<span class="hsm-fn" tabindex="0"><sup>11</sup><span class="hsm-fn-pop" role="note">Estimated from a slot-weighted regression of each grantee's 2026 federal funding per slot on the share of its slots that serve infants and toddlers (USAspending and PIR). Values are for a grantee with 0% and 100% infant-toddler slots.</span></span> Places that rely mostly on preschool slots therefore look less well funded per slot even when their programs are funded like others nearby. </p>
+    <div class="hsm-callout hsm-whycost">
+      <p class="hsm-h3" style="margin-top:0">Why is infant/toddler care more expensive? </p>
+      <ul>
+        <li><b>Babies need lower ratios and more hands-on support:</b> To ensure child health, safety, and quality early learning services, federal standards cap Early Head Start classrooms at 8 children with two teachers, so each teacher is responsible for no more than 4 children. A preschool classroom can serve up to 20 four- and five-year-olds with a teacher and an assistant.<span class="hsm-fn" tabindex="0"><sup>10</sup><span class="hsm-fn-pop" role="note">45 CFR 1302.21, Head Start Program Performance Standards, <a href="https://headstart.gov/policy/45-cfr-chap-xiii/1302-21-center-based-option">"Center-based option"</a>. The August 2026 proposed rule would remove these ratio and group size requirements.</span></span> Staff pay is the largest cost in early care, so fewer children per teacher means a higher cost per child.</li>
+        <li><b>Longer days and a full year:</b> Center-based Early Head Start must provide 1,380 hours of classroom time a year for every child. Head Start preschool must provide 1,020 hours for at least 45% of its center-based slots, and fewer for the rest.<span class="hsm-fn" tabindex="0"><sup>10</sup><span class="hsm-fn-pop" role="note">45 CFR 1302.21(c), Head Start Program Performance Standards, <a href="https://headstart.gov/policy/45-cfr-chap-xiii/1302-21-center-based-option">"Center-based option"</a>.</span></span></li>
+        <li><b>Services that start before birth:</b> Early Head Start also serves pregnant women and offers home-based services, with regular home visits for each family, alongside the health, nutrition, and family supports every Head Start program provides.</li>
+      </ul>
+    </div>
+  </section>
+
+  <section class="hsm-chapter" id="workforce">
+    <div class="hsm-banner" id="workforce-banner">
+    <p class="hsm-kicker">A WORKFORCE UNDER STRAIN</p>
+    <h2>Limited funding and rising costs continue to pose challenges for program stability</h2>
+    <div class="hsm-facts" id="workforce-facts">
+      <div class="hsm-fact"><div class="v" data-draw="val" data-fmt="cents" data-source="nation" data-field="hs_pay_vs_k" data-where="pir_year=2026">—</div><div class="l">earned by Head Start teachers for every $1 local kindergarten teachers earn, 2026</div></div>
+      <div class="hsm-fact"><div class="v" data-draw="val" data-fmt="int" data-source="staff_totals" data-field="staff_all" data-row="0">—</div><div class="l">Head Start staff, from teachers to home visitors, 2026</div></div>
+      <div class="hsm-fact"><div class="v" data-draw="val" data-fmt="pct" data-source="workforce_detail" data-field="share_programs_long_vac" data-where="pir_year=2026">—</div><div class="l">of programs with a position vacant three months or more, 2026</div></div>
+      <div class="hsm-fact"><div class="v" data-draw="val" data-fmt="pct" data-source="nation" data-field="teacher_turnover" data-where="pir_year=2026">—</div><div class="l">of teachers left during the program year, 2026</div></div>
+    </div>
+    </div>
+    <p>The worst of the staffing crisis has passed, but the pressure on programs has shifted rather than disappeared. In the National Head Start Association's survey of 159 programs, staff vacancies had fallen from 19% in February 2023 to 8% August 2026, and closed classrooms from 20% to 3%. Programs still named low pay as the leading cause of staff shortages, and many described rising costs for food, transportation, insurance, and benefits under flat federal funding as one of the greatest threats they now face.<span class="hsm-fn" tabindex="0"><sup>12</sup><span class="hsm-fn-pop" role="note">National Head Start Association, <a href="https://nhsa.org/wp-content/uploads/2026/09/2026-Workforce-Survey-Report.pdf">Workforce Survey, 2026 Edition</a>. 159 programs serving about 10% of Head Start children responded; 63% named compensation as a leading cause of shortages. The survey's vacancy rate counts all open positions, so it is higher than the PIR measure used below, which counts only positions open three months or more.</span></span></p>
+    <p>In 2026, Head Start programs employed <b data-draw="val" data-fmt="int" data-source="staff_totals" data-field="staff_all" data-row="0">—</b> staff, including <b data-draw="val" data-fmt="int" data-source="staff_totals" data-field="staff_teachers" data-row="0">—</b> teachers and assistant teachers, <b data-draw="val" data-fmt="int" data-source="staff_totals" data-field="staff_family" data-row="0">—</b> family services staff who connect families to health care, housing, and other support, <b data-draw="val" data-fmt="int" data-source="staff_totals" data-field="staff_home_visitors" data-row="0">—</b> home visitors who work with families in their own homes, and <b data-draw="val" data-fmt="int" data-source="staff_totals" data-field="staff_cds" data-row="0">—</b> child development specialists who support family child care providers. </p>
+    <p class="hsm-chart-title">Head Start staff, by county, 2026</p>
+    <div class="hsm-toggle" role="group" aria-label="Staff role">
+      <button type="button" class="hsm-btn hsm-sr" data-series="staff_all" aria-pressed="true">All staff</button>
+      <button type="button" class="hsm-btn hsm-sr" data-series="staff_teachers" aria-pressed="false">Teachers and assistants</button>
+      <button type="button" class="hsm-btn hsm-sr" data-series="staff_family" aria-pressed="false">Family services staff</button>
+      <button type="button" class="hsm-btn hsm-sr" data-series="staff_home_visitors" aria-pressed="false">Home visitors</button>
+      <button type="button" class="hsm-btn hsm-sr" data-series="staff_cds" aria-pressed="false">Child development specialists</button>
+    </div>
+    <div class="hsm-map hsm-servedmap dash-skeleton" id="staff-map" data-source="county_staff state_staff geo counties" data-draw="staff-map">—</div>
+    <p class="hsm-dtrow"><span class="hsm-fn hsm-dt" tabindex="0"><span class="hsm-dt-label">Details</span><span class="hsm-fn-pop" role="note">Staff on each program's payroll at the time of the 2026 PIR, placed in counties through the program's own sites in proportion to their funded slots (the same method as the children-served map). Home visitors and family services staff are placed where their program's sites are, which may differ from where the families they visit live. Darker counties have more staff (log scale); grey counties have no Head Start site. Point at a county for every role and staff per 100 children served.</span></span></p>
+    <h3 class="hsm-h3" id="roles-head">Infant and toddler teachers now outnumber preschool lead teachers</h3>
+    <p>As programs shifted seats toward babies, the classroom workforce shifted with them. From 2016 to 2026, the number of preschool lead teachers fell from <b data-draw="val" data-fmt="int" data-source="workforce_detail" data-field="pre_teachers" data-where="pir_year=2016">—</b> to <b data-draw="val" data-fmt="int" data-source="workforce_detail" data-field="pre_teachers" data-where="pir_year=2026">—</b> (<b data-draw="val" data-fmt="spct" data-source="workforce_detail" data-field="pre_teachers_chg" data-where="pir_year=2026">—</b>) and preschool assistant teachers from <b data-draw="val" data-fmt="int" data-source="workforce_detail" data-field="pre_assistants" data-where="pir_year=2016">—</b> to <b data-draw="val" data-fmt="int" data-source="workforce_detail" data-field="pre_assistants" data-where="pir_year=2026">—</b> (<b data-draw="val" data-fmt="spct" data-source="workforce_detail" data-field="pre_assistants_chg" data-where="pir_year=2026">—</b>), while infant and toddler teachers grew from <b data-draw="val" data-fmt="int" data-source="workforce_detail" data-field="it_teachers" data-where="pir_year=2016">—</b> to <b data-draw="val" data-fmt="int" data-source="workforce_detail" data-field="it_teachers" data-where="pir_year=2026">—</b> (<b data-draw="val" data-fmt="spct" data-source="workforce_detail" data-field="it_teachers_chg" data-where="pir_year=2026">—</b>). In 2025, infant and toddler teachers outnumbered preschool lead teachers for the first time in the decade. Preschool classrooms also have more teachers per child than they did 10 years ago: about <b data-draw="val" data-fmt="num1" data-source="workforce_detail" data-field="pre_slots_per_teacher" data-where="pir_year=2026">—</b> preschool slots per lead teacher in 2026, down from <b data-draw="val" data-fmt="num1" data-source="workforce_detail" data-field="pre_slots_per_teacher" data-where="pir_year=2016">—</b> in 2016.</p>
+    <p>Smaller groups of staff support care outside classrooms. In 2026, <b data-draw="val" data-fmt="int" data-source="workforce_detail" data-field="cd_specialists" data-where="pir_year=2026">—</b> child development specialists worked with <b data-draw="val" data-fmt="int" data-source="workforce_detail" data-field="fcc_providers" data-where="pir_year=2026">—</b> family child care providers, who care for Head Start children in their own homes, about <b data-draw="val" data-fmt="num1" data-source="workforce_detail" data-field="fcc_per_specialist" data-where="pir_year=2026">—</b> providers per specialist.</p>
+    <p class="hsm-chart-title">Head Start classroom teachers by role, 2016–2026</p>
+    <div class="hsm-chart" id="chart-roles" data-source="workforce_detail" data-draw="ch-roles"></div>
+    <p class="hsm-dtrow"><span class="hsm-fn hsm-dt" tabindex="0"><span class="hsm-dt-label">Details</span><span class="hsm-fn-pop" role="note">Staff on each program's payroll at the time of the PIR, summed nationally. Preschool lead and assistant teachers work in Head Start programs (including Migrant and American Indian and Alaska Native programs); infant and toddler teachers work in Early Head Start programs. Slots per lead teacher divide all preschool funded slots, including home-based slots, by preschool lead teachers. Child development specialists support family child care providers. No PIR was collected for 2020.</span></span></p>
+    <h3 class="hsm-h3" id="work-stabilize-head">Vacancies and turnover have eased since the pandemic peak, but remain a challenge</h3>
+    <p>Staffing strain spiked in 2022, when <b data-draw="val" data-fmt="pct1" data-source="nation" data-field="pos_vacant" data-where="pir_year=2022">—</b> of positions had been vacant for three months or more and <b data-draw="val" data-fmt="pct" data-source="nation" data-field="teacher_turnover" data-where="pir_year=2022">—</b> of teachers left during the year. While staffing strains have stabilized slightly, long vacancies are still widespread.</p>
+    <p class="hsm-chart-title">Staff vacancies and teacher turnover, 2016–2026</p>
+    <div class="hsm-toggle" role="group" aria-label="Workforce measure">
+      <button type="button" class="hsm-btn hsm-wt" data-series="vac" aria-pressed="true">Positions vacant 3+ months</button>
+      <button type="button" class="hsm-btn hsm-wt" data-series="vacprog" aria-pressed="false">Programs with a long vacancy</button>
+      <button type="button" class="hsm-btn hsm-wt" data-series="turn" aria-pressed="false">Teacher turnover</button>
+    </div>
+    <div class="hsm-chart" id="chart-work" data-source="nation workforce_detail" data-draw="ch-work"></div>
+    <p class="hsm-note" data-draw="work-note"></p>
+    <p>Importantly, lower vacancy rates do not mean classrooms are fully staffed. In surveys, many programs report keeping classrooms open by leaning on substitutes, temporary workers, or staff stepping in outside their usual roles, and program leaders say the harder problem is not filling a job but finding educators with the credentials, skills, and dedication the work with young children and families requires.<span class="hsm-fn" tabindex="0"><sup>12</sup><span class="hsm-fn-pop" role="note">National Head Start Association, <a href="https://nhsa.org/wp-content/uploads/2026/09/2026-Workforce-Survey-Report.pdf">Workforce Survey, 2026 Edition</a>.</span></span> The recovery coincided with rising pay, but staffing remains fragile, and the 2024 rule requiring programs to raise pay toward public-school levels is now proposed for repeal. </p>
+    <figure class="hsm-pull"><p>We have been understaffed all year... We get excited that we are fully staffed (for a week or 2), but then someone leaves and there just isn't a pool of good applicants to pull from. A breathing human doesn't fill the need... We need quality people who WANT to work with kids, and we can't attract them when you can make $2-$5 more per hour at the local fast food joint.</p><figcaption>Head Start program staff, Montana · <a href="https://nhsa.org/wp-content/uploads/2026/09/2026-Workforce-Survey-Report.pdf">NHSA Workforce Survey, 2026</a></figcaption></figure>
+    <h3 class="hsm-h3" id="leave-head">Better pay elsewhere remains a leading reason staff leave</h3>
+    <p>Pay has improved slightly over the past decade but still trails public schools. For every dollar local kindergarten teachers earned, Head Start teachers earned <b data-draw="val" data-fmt="cents" data-source="nation" data-field="hs_pay_vs_k" data-where="pir_year=2016">—</b> in 2016 and <b data-draw="val" data-fmt="cents" data-source="nation" data-field="hs_pay_vs_k" data-where="pir_year=2026">—</b> in 2026, while Early Head Start teachers went from <b data-draw="val" data-fmt="cents" data-source="nation" data-field="ehs_pay_vs_k" data-where="pir_year=2016">—</b> to <b data-draw="val" data-fmt="cents" data-source="nation" data-field="ehs_pay_vs_k" data-where="pir_year=2026">—</b>.</p>
+    <p class="hsm-chart-title">What teachers earn for every $1 local kindergarten teachers earn, 2026</p>
+    <div class="hsm-chart" id="chart-pay" data-source="nation" data-draw="ch-pay"></div>
+    <p class="hsm-note">State-average Head Start and Early Head Start teacher pay (PIR) ÷ local kindergarten teacher pay (BLS OEWS), weighted by slots, 2026.</p>
+    <figure class="hsm-pull"><blockquote>A life of public service should not equate to being destitute. No one is getting 'rich' off of this work, but expecting a salary and benefits that is commensurate with the training and education should not be considered a handout.</blockquote><figcaption>Head Start program staff, North Dakota · <a href="https://nhsa.org/wp-content/uploads/2026/09/2026-Workforce-Survey-Report.pdf">NHSA Workforce Survey, 2026</a></figcaption></figure>
+    <aside class="hsm-story">
+      <p class="hsm-story-k">COMMUNITY EXAMPLE · Sacramento County, California</p>
+      <h3>Nearly full, with one of the wider pay gaps</h3>
+      <p>Sacramento's programs, run largely by the Sacramento Employment and Training Agency, stayed nearly full (<b data-draw="val" data-fmt="pct" data-source="counties" data-field="fill_rate_2026" data-where="county_fips=06067">—</b> enrolled in 2026) and kept teacher turnover low (<b data-draw="val" data-fmt="pct" data-source="counties" data-field="teacher_turnover_2026" data-where="county_fips=06067">—</b>). But Head Start teachers here earn about <b data-draw="val" data-fmt="cents" data-source="counties" data-field="local_gap_2026" data-where="county_fips=06067">—</b> for every dollar local kindergarten teachers make, a wider gap than in most large counties, and <b data-draw="val" data-fmt="int" data-source="counties" data-field="closures_since_2024" data-where="county_fips=06067">—</b> of <b data-draw="val" data-fmt="int" data-source="counties" data-field="sites_sep_2024" data-where="county_fips=06067">—</b> sites listed in September 2024 have closed, including two whose state licenses closed in August 2025.</p>
+      <button type="button" class="hsm-btn hsm-go" data-fips="06067">See it on the map</button>
+    </aside>
+    <p>At the 2022 peak of departures, about 1 in 4 education staff who left (<b data-draw="val" data-fmt="pct" data-source="workforce_detail" data-field="left_for_pay_share" data-where="pir_year=2022">—</b>) did so for higher pay, and about a third of those (<b data-draw="val" data-fmt="pct" data-source="workforce_detail" data-field="prek_of_pay_share" data-where="pir_year=2022">—</b>) moved to state pre-K or other early childhood programs. Both shares have fallen since, alongside rising Head Start pay. But pay is still behind about 1 in 6 departures: in 2026, <b data-draw="val" data-fmt="int" data-source="workforce_detail" data-field="left_for_pay" data-where="pir_year=2026">—</b> education staff (<b data-draw="val" data-fmt="pct" data-source="workforce_detail" data-field="left_for_pay_share" data-where="pir_year=2026">—</b> of those who left) left for better-paying jobs, including <b data-draw="val" data-fmt="int" data-source="workforce_detail" data-field="left_to_prek" data-where="pir_year=2026">—</b> who moved to state pre-K or another early childhood program.</p>
+    <p class="hsm-chart-title">Why education staff left Head Start, 2022 and 2026</p>
+    <div class="hsm-chart" id="chart-leave" data-source="workforce_detail" data-draw="ch-leave"></div>
+    <p class="hsm-dtrow"><span class="hsm-fn hsm-dt" tabindex="0"><span class="hsm-dt-label">Details</span><span class="hsm-fn-pop" role="note">Education staff who left during the program year, how many left primarily for higher compensation, and of those, how many moved to state pre-K or another early childhood program, as reported in the PIR (summed nationally). The PIR has asked these questions in their current form since 2021. "Other reasons" is every departure not attributed to higher pay: retirement or relocation (about 10% of departures in 2026), involuntary separation (17%), the PIR's own "other" category (51%), and departures for which the program reported no reason (5%). Mental health consultation counts teachers, home visitors, and family child care providers who received it, divided by all staff in those roles. Each person is 1% of the education staff who left that year, rounded; point at a person for counts.</span></span></p>
+    <figure class="hsm-pull"><p>We are in a rural area and a large portion of staff commute long distances – rising costs make it more likely that they will explore other options closer to their residences. Many are also working second jobs which likely contributes to higher absenteeism and burnout.</p><figcaption>Head Start program staff, Wisconsin · <a href="https://nhsa.org/wp-content/uploads/2026/09/2026-Workforce-Survey-Report.pdf">NHSA Workforce Survey, 2026</a></figcaption></figure>
+    <p>Programs are giving staff more support as children's needs grow more complex.<span class="hsm-fn" tabindex="0"><sup>12</sup><span class="hsm-fn-pop" role="note">National Head Start Association, <a href="https://nhsa.org/wp-content/uploads/2026/09/2026-Workforce-Survey-Report.pdf">Workforce Survey, 2026 Edition</a>.</span></span> In 2026, <b data-draw="val" data-fmt="pct" data-source="workforce_detail" data-field="mh_share" data-where="pir_year=2026">—</b> of teachers, home visitors, and family child care providers received mental health consultation, up from <b data-draw="val" data-fmt="pct" data-source="workforce_detail" data-field="mh_share" data-where="pir_year=2021">—</b> in 2021. Practice varies widely, though: <b data-draw="val" data-fmt="pct" data-source="workforce_detail" data-field="mh_programs_none" data-where="pir_year=2026">—</b> of programs reported that none of these staff received it.</p>
+    <h3 class="hsm-h3" id="staff-enroll-head">The further a program falls below full enrollment, the more it struggles to keep staff</h3>
+    <p>In 2026, <b data-draw="val" data-fmt="pct" data-source="staffing_enrollment" data-field="share_any_long_vacancy" data-where="pir_year=2026&amp;band=Under 80%25">—</b> of programs under 80% enrolled had at least one position vacant for three months or more, compared with <b data-draw="val" data-fmt="pct" data-source="staffing_enrollment" data-field="share_any_long_vacancy" data-where="pir_year=2026&amp;band=97%25 or more">—</b> of fully enrolled programs. Their teachers also left at higher rates: <b data-draw="val" data-fmt="pct" data-source="staffing_enrollment" data-field="teacher_turnover" data-where="pir_year=2026&amp;band=Under 80%25">—</b> turnover on average, against <b data-draw="val" data-fmt="pct" data-source="staffing_enrollment" data-field="teacher_turnover" data-where="pir_year=2026&amp;band=97%25 or more">—</b>. The pattern was sharpest in 2022, when staffing strain peaked: <b data-draw="val" data-fmt="pct" data-source="staffing_enrollment" data-field="share_any_long_vacancy" data-where="pir_year=2022&amp;band=Under 80%25">—</b> of the most underenrolled programs had a long-vacant position. A classroom without a teacher cannot enroll children, so unfilled jobs and empty seats tend to go together. In NHSA's 2026 survey, 63% of programs that had closed classrooms said staffing shortages were the main reason.<span class="hsm-fn" tabindex="0"><sup>12</sup><span class="hsm-fn-pop" role="note">National Head Start Association, <a href="https://nhsa.org/wp-content/uploads/2026/09/2026-Workforce-Survey-Report.pdf">Workforce Survey, 2026 Edition</a>.</span></span></p>
+    <p class="hsm-chart-title">Staffing strain by program enrollment rate, 2022 and 2026</p>
+    <div class="hsm-chart hsm-chart-wide hsm-smult" id="chart-staff-enroll" data-source="staffing_enrollment" data-draw="ch-staff-enroll"></div>
+    <p class="hsm-dtrow"><span class="hsm-fn hsm-dt" tabindex="0"><span class="hsm-dt-label">Details</span><span class="hsm-fn-pop" role="note">Programs with at least 20 funded child slots, grouped by year-end enrollment rate (PIR). A position vacant 3+ months is any staff position the program reported open for three months or more; teacher turnover is classroom teachers who left during the year ÷ classroom teachers, averaged across programs. These are associations: staffing shortages can keep classrooms closed, and both can also stem from local conditions such as low pay or a tight labor market. Point at a bar for the number of programs.</span></span></p>
+  </section>
+
+  <section class="hsm-chapter" id="explore-intro">
+    <div class="hsm-banner" id="explore-banner">
+    <p class="hsm-kicker">Explore YOUR COMMUNITY</p>
+    <h2>Explore Head Start data by geography, or compare geographies side by side</h2>
+    <p class="hsm-banner-text">Use the map to find a county's programs, sites, staffing, and trends, or add places to compare them side by side.</p>
+    </div>
+  </section>
+
+  <section class="hsm-chapter" id="explore">
+    <h2>Look up any county, state, or congressional district</h2>
+    <p>Choose counties, states, or congressional districts, color the map by any measure, then click a place for its programs, sites, staffing, and trends. Click a program to see the children it serves. Add counties to the comparison below to see them side by side.</p>
+    <div class="hsm-controls" id="controls">
+      <div class="hsm-toggle" role="group" aria-label="Geography">
+        <button type="button" class="hsm-btn hsm-lv" data-series="county" aria-pressed="true">Counties</button>
+        <button type="button" class="hsm-btn hsm-lv" data-series="state" aria-pressed="false">States</button>
+        <button type="button" class="hsm-btn hsm-lv" data-series="cd" aria-pressed="false">Congressional districts</button>
+      </div>
+      <label> <input type="search" class="hsm-place" list="hsm-places" placeholder="County, state or district (e.g. CA-12)" aria-label="Find a county, state, or congressional district" autocomplete="off"> </label>
+      <datalist id="hsm-places" data-draw="place-list" data-source="counties units"></datalist>
+      <span class="hsm-note hsm-place-msg" role="status" data-draw="place-msg"></span>
+      <label> <select class="dash-select hsm-metric" aria-label="Map measure">
+          <optgroup label="Enrollment">
+            <option value="fill_rate_2026">Enrollment rate: share of funded slots filled at year end, 2026</option>
+            <option value="fill_rate_it_2026">Enrollment rate, infant and toddler slots (Early Head Start), 2026</option>
+            <option value="fill_rate_pre_2026">Enrollment rate, preschool slots (Head Start), 2026</option>
+            <option value="fill_rate_change">Change in enrollment rate since 2019 (percentage points)</option>
+            <option value="share_slots_below_97_2026">Share of slots in programs below the 97% enrollment standard, 2026</option>
+          </optgroup>
+          <optgroup label="Access and funded slots">
+            <option value="slot_change_pct">Change in funded slots, 2016 to 2026</option>
+            <option value="it_per100_poor_2026">Infant and toddler slots per 100 infants and toddlers in poverty, 2026</option>
+            <option value="pre_per100_poor_2026">HS Preschool slots per 100 3-4-year-olds in poverty, 2026</option>
+          </optgroup>
+          <optgroup label="Sites">
+            <option value="sites_2026">Number of Head Start sites listed, Dec 2, 2026</option>
+            <option value="site_change_pct">Change in number of sites listed, Jan 2017 to Dec 2026</option>
+            <option value="closure_rate_since_2024">Share of sites open in Sep 2024 that have since closed</option>
+            <option value="openings_since_2024">New sites opened since Sep 2024</option>
+          </optgroup>
+          <optgroup label="Workforce">
+            <option value="local_gap_2026">Head Start teacher pay for every $1 of local kindergarten teacher pay, 2026</option>
+            <option value="local_gap_ehs_2026">Early Head Start teacher pay for every $1 of local kindergarten teacher pay, 2026</option>
+            <option value="pos_vacant_2026">Share of staff positions vacant 3+ months, 2026</option>
+            <option value="pos_vacant_2022">Share of staff positions vacant 3+ months, 2022 (pandemic peak)</option>
+          </optgroup>
+          <optgroup label="Community (Census)">
+            <option value="pct_under6_lt100_2024">Children under 6 living below the federal poverty threshold, 2020-24</option>
+            <option value="pct_small_town_rural">Residents living in small towns or rural areas, 2020</option>
+            <option value="pct_hispanic_2024">Share of residents who are Hispanic, 2020-24</option>
+            <option value="pct_nh_black_2024">Share of residents who are Black, 2020-24</option>
+            <option value="pct_nh_aian_2024">Share of residents who are American Indian or Alaska Native, 2020-24</option>
+            <option value="under5_change_pct">Change in population of children under age 5, 2016 to 2024</option>
+          </optgroup>
+        </select>
+      </label>
+      <label class="hsm-cmp2"><span class="hsm-cmp2-lab">Slide to compare with:</span> <select class="dash-select hsm-metric2" aria-label="Second map measure, shown right of the slider">
+          <option value="">No second measure</option>
+        </select>
+      </label>
+    </div>
+    <p class="hsm-note" data-draw="level-note"></p>
+
+    <div class="hsm-main">
+      <section id="explore-map" class="hsm-mapbox" data-source="geo counties units units_geo">
+        <div class="hsm-mapframe">
+          <div class="hsm-map dash-skeleton" data-draw="map">—</div>
+          <button type="button" class="hsm-btn hsm-reset">Reset zoom</button>
+        </div>
+        <p class="hsm-note">Scroll or pinch to zoom, drag to pan. Pick a second measure above to compare two maps: drag the bar, or focus it and use the arrow keys. Hatched places have no Head Start data. In counties with fewer than 50 child slots, rates swing on a few children; their tooltips say so.</p>
+      </section>
+
+      <section id="county" class="hsm-card">
+        <h2 class="hsm-h2" data-draw="county-name">—</h2>
+        <p class="hsm-note" data-draw="county-small"></p>
+        <div class="hsm-detail" hidden="">
+          <button type="button" class="hsm-btn hsm-close" aria-label="Close: clear the selected place">✕ Close</button>
+          <button type="button" class="hsm-btn hsm-add" style="margin-top:8px">Add to comparison</button>
+          <section class="hsm-group" id="county-access">
+            <h3 class="hsm-h3">Access for children</h3>
+            <div class="hsm-facts" data-draw="county-facts" data-group="access"></div>
+            <div class="hsm-tablewrap">
+              <table class="hsm-table" id="county-programs" data-source="programs" data-row-key="program_key">
+                <thead><tr><th data-field="grantee">Programs based here, 2026 (click for who they serve)</th><th data-field="program_type">Type</th><th class="n" data-field="child_slots">Slots</th><th class="n" data-field="fill_rate">Enrollment rate</th></tr></thead>
+                <tbody data-draw="county-programs"></tbody>
+              </table>
+            </div>
+            <div class="hsm-profile" id="program-profile" data-source="profiles" data-draw="program-profile"></div>
+          </section>
+          <section class="hsm-group" id="county-community">
+            <h3 class="hsm-h3">Community</h3>
+            <div class="hsm-facts hsm-small" data-draw="county-facts" data-group="community"></div>
+          </section>
+          <section class="hsm-group" id="county-availability">
+            <h3 class="hsm-h3">Sites and availability</h3>
+            <div class="hsm-facts" data-draw="county-facts" data-group="sites"></div>
+            <p class="hsm-note">Closures and openings above follow the site history: a closure is a site listed Closed for 8 months or more, or gone with no successor nearby; a new site excludes moves and replacements at the same address. The table lists every location in the Dec 2, 2026 location file, whichever program runs it. <b>Closed</b> means the program reports the site closed, which can be temporary (for example, a migrant site between seasons). <b>Not reported</b> means the program has not confirmed the site's status in its most recent report.</p>
+            <p class="hsm-note" data-draw="county-sites-note"></p>
+            <div class="hsm-tablewrap hsm-sitewrap">
+              <table class="hsm-table" id="county-sites" data-source="sites" data-row-key="site_key">
+                <thead><tr><th data-field="site_name">Site (Dec 2026 locator)</th><th data-field="operator">Run by</th><th data-field="types">Programs</th><th class="n" data-field="slots">Slots</th><th data-field="status">Status</th></tr></thead>
+                <tbody data-draw="county-sites"></tbody>
+              </table>
+            </div>
+          </section>
+          <section class="hsm-group" id="county-workforce">
+            <h3 class="hsm-h3">Teacher salaries, vacancies, and turnover</h3>
+            <div class="hsm-facts" data-draw="county-facts" data-group="workforce"></div>
+          </section>
+          <section class="hsm-group" id="county-trends">
+            <h3 class="hsm-h3">Over time</h3>
+            <div class="hsm-toggle" role="group" aria-label="Trend measure">
+              <button type="button" class="hsm-btn hsm-tt" data-series="fill" aria-pressed="true">Enrollment rate</button>
+              <button type="button" class="hsm-btn hsm-tt" data-series="vac" aria-pressed="false">Positions vacant 3+ months</button>
+              <button type="button" class="hsm-btn hsm-tt" data-series="turn" aria-pressed="false">Teacher turnover</button>
+            </div>
+            <div class="hsm-trend" id="county-trend" data-source="trends unit_trends" data-draw="county-trend"></div>
+            <p class="hsm-note" data-draw="trend-note"></p>
+          </section>
+        </div>
+      </section>
+    </div>
+  </section>
+
+  <section class="hsm-chapter" id="compare">
+    <h2>Compare places side by side</h2>
+    <p>Add up to six counties, states, or congressional districts to compare enrollment, access, pay, and staffing.</p>
+    <div class="hsm-controls">
+      <div class="hsm-toggle" role="group" aria-label="Kind of place to add">
+        <button type="button" class="hsm-btn hsm-cl" data-series="county" aria-pressed="true">Counties</button>
+        <button type="button" class="hsm-btn hsm-cl" data-series="state" aria-pressed="false">States</button>
+        <button type="button" class="hsm-btn hsm-cl" data-series="cd" aria-pressed="false">Congressional districts</button>
+      </div>
+      <label> <select class="dash-select hsm-pick" data-draw="compare-pick" aria-label="Add a county to compare"></select></label>
+      <button type="button" class="hsm-btn hsm-clear">Clear all</button>
+    </div>
+    <div class="hsm-tablewrap" id="compare-table" data-source="counties units" data-draw="compare-table"></div>
+  </section>
+
+  <details id="notes">
+    <summary>How these numbers are built</summary>
+    <ul>
+      <li><b>Children served</b> (opening section) = PIR 2026 cumulative enrollment of children, every child enrolled at any time during the program year, summed over all programs; pregnant women are counted separately (Early Head Start). <b>Open sites</b> are distinct service locations listed Open in the Dec 2, 2026 locator, grouped by the program types listed there; a site offering both Migrant or AIAN and other programs is shown under Migrant or AIAN. This count differs slightly from the county site lists, which match sites over time.</li>
+      <li><b>Enrollment rate</b> = (children served during the year − children who left and did not re-enroll) ÷ (ACF + non-ACF funded slots − slots for pregnant women), from each program's Program Information Report (PIR). It approximates how full the child slots were at year end. The federal full-enrollment standard is 97%. Each program's count of children at year end is capped at its funded child slots before programs are added up, so no program, county, state, or district shows more than 100%. About 16% of programs, most of them Early Head Start, report more children at year end than funded child slots, for example when babies are born to enrolled pregnant women (whose slots are not child slots), when programs serve extra children with other funding, or when slots were cut during the year.</li>
+      <li>PIR reports by program, not by site. Each program is split across its own sites in the federal Head Start locator (by site slots from 2024, equally before), and the pieces are summed by county. A county's rate covers every program serving it. National figures sum the counties.</li>
+      <li><b>Sites</b> are service locations in the locator (Jan 2017 and Dec 2, 2026 files) not listed Closed. <b>New sites</b> since Sep 2024 are sites first listed in Feb 2026 or later, not counting moves or replacements at the same address. <b>Closures</b> count sites that left the locator with no successor nearby, or that have been listed Closed for 8+ months; moves, operator changes, and migrant off-season closures are not counted. The site list in each county uses the Dec 2, 2026 locator; street addresses are left out and family child care homes are not named.</li>
+      <li><b>Positions vacant 3+ months</b> = vacancies open 3+ months ÷ (staff + those vacancies). Before 2021 PIR counted teacher vacancies only. <b>Teacher turnover</b> = classroom teachers who left ÷ classroom teachers; not asked in 2021.</li>
+      <li><b>Pay</b>: Head Start and Early Head Start teacher pay are state averages from the PIR state summaries (published by state only), so within a state the pay gap varies with local kindergarten and child care pay (BLS OEWS, metro or nonmetro area).</li>
+      <li><b>Access by age</b>: Early Head Start slots (EHS, Migrant EHS, AIAN EHS) per 100 children under 3 in poverty, and preschool slots per 100 children aged 3–4 in poverty, with poverty by age estimated from the under-6 rate (ACS 5-year).</li>
+      <li><b>Who programs serve</b>: PIR 2026 counts of children by race and ethnicity (bridged categories), home language, dual language learners, disabilities (IEP or IFSP), homelessness, and foster care; eligibility categories are shares of all enrollees.</li>
+      <li><b>Rural vs urban</b> uses USDA ERS 2020 Rural-Urban Commuting Area codes for census tracts, grouped as metropolitan (codes 1–3), micropolitan or large town (4–6), small town (7–9), and rural (10). A county takes the group where most of its 2020 residents live. Other community groups use ACS 2020–2024 characteristics of all county residents.</li>
+      <li><b>States and congressional districts</b> (explore map): PIR measures are rebuilt the same way as for counties, by placing each program's counts at its own sites and summing by state or district. Districts are those in effect for the 2026 elections (120th Congress, Census TIGER/Line 2026; Missouri keeps its 2022 map), and sites are placed in them by their coordinates. Local pay is the slot-weighted average of the counties a state's or district's slots sit in. Census community measures (ACS 2020-24 poverty and race; USDA RUCA 2020 rurality) are built from census tracts; the 5,035 tracts split by a district line are divided by their share of census blocks on each side (Census 120th Congress block equivalency file). Connecticut districts use the 2021 ACS, the last on its old county tracts. For the 2016-2024 change in children under 5 in districts, the 2016 estimates (published for 2010 tracts) are first split onto 2020 tracts by area overlap (Census TIGER tract shapes), then divided among districts the same way.</li>
+      <li>Puerto Rico and the US Virgin Islands are drawn as an inset, not to scale. Guam, American Samoa, and the Northern Mariana Islands (about 1,700 slots) are not on the map. Connecticut uses its old county lines.</li>
+      <li>Sources: Office of Head Start PIR 2016–2026 and Head Start locator snapshots 2017–2026; Census ACS 5-year; USDA ERS RUCA 2020; BLS OEWS; HUD; state licensing records; Head Start Act secs. 641A(h) and 642(g); 45 CFR 1302.15; ACF-PI-HS-18-04.</li>
+    </ul>
+  </details>
+</div>
+<script src="js/core.js"></script>
+<script src="js/today.js"></script>
+<script src="js/served.js"></script>
+<script src="js/story.js"></script>
+<script src="js/workforce.js"></script>
+<script src="js/explore.js"></script>
+
+</body>
+</html>

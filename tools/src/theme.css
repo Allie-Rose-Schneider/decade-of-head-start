@@ -1,0 +1,35 @@
+/* Theme values the page expects from the dashboard viewer, set here so it runs on its own. */
+:root {
+  --font-anthropic-serif: "EB Garamond", Garamond, Georgia, serif;
+  --font-anthropic-sans: "Libre Franklin", "Franklin Gothic", Arial, sans-serif;
+  --color-fg: #2b2622;
+  --color-fg-muted: #6b625a;
+  --color-bg: #ffffff;
+  --color-panel: #faf7f2;
+  --color-border-line: #e4ddd3;
+  --color-bad: #b42318;
+  --color-warn: #b54708;
+  --cds-gap-xs: 4px; --cds-gap-sm: 8px; --cds-gap-md: 14px; --cds-gap-lg: 24px; --cds-gap-xl: 40px;
+  --cds-pad-xs: 4px; --cds-pad-sm: 8px; --cds-pad-md: 14px; --cds-pad-lg: 20px;
+  --cds-font-size-caption: 0.8rem;
+  --cds-font-size-body: 1rem;
+  --cds-font-size-heading: 1.25rem;
+  --cds-font-size-title: 1.9rem;
+  --cds-font-weight-medium: 500;
+  --cds-radius: 6px;
+  --cds-chart-axis: #b8afa4;
+  --cds-chart-grid: #ece6de;
+  --cds-chart-reference: #8a8277;
+  --cds-chart-muted: #e2dcd3;
+  --cds-text-secondary: #6b625a;
+  --cds-surface-popover: #ffffff;
+  --cds-border: #ddd5ca;
+  --cds-shadow-popover: 0 4px 14px rgba(40, 30, 20, .12);
+}
+html, body { margin: 0; background: var(--color-bg); color: var(--color-fg); }
+body { padding: 32px 16px 64px; }
+.dash-select { font: inherit; padding: 4px 8px; border: 1px solid var(--color-border-line); border-radius: var(--cds-radius); background: var(--color-panel); color: var(--color-fg); max-width: 100%; }
+.dash-skeleton { color: transparent; background: linear-gradient(90deg, #f3eee7, #faf7f2, #f3eee7); background-size: 200% 100%; animation: dash-shimmer 1.4s linear infinite; border-radius: var(--cds-radius); }
+@keyframes dash-shimmer { to { background-position: -200% 0; } }
+.hsm-muted { color: var(--color-fg-muted); }
+.hsm-site-foot { max-width: 1200px; margin: 40px auto 0; font: 0.8rem var(--font-anthropic-sans); color: var(--color-fg-muted); }
